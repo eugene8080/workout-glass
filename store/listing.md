@@ -1,7 +1,7 @@
 # Workout Glass: Even Hub store listing
 
-Updated: 2026-12-10. Copy each block into the Dev Portal field it names. All screenshots and examples use
-invented data.
+Updated: 2026-12-10 (UTC), version 1.1.0. Copy each block into the Dev Portal field it names. All screenshots
+and examples use invented data.
 
 ## Name
 
@@ -11,79 +11,59 @@ Workout Glass
 
 ## Tagline (short description, 50 characters or fewer)
 
-Your gym routine, set by set, with a rest timer
+Your gym week on your glasses, set by set
 
 ## Description (2,000 characters or fewer)
 
-The same text without hard line wraps, for `--description-file`, is in `store/description.txt` (1,579
-characters).
+The same text without hard line wraps is in `store/description.txt` (1,913 characters), for
+`--description-file`. Summary of what it says:
 
-Workout Glass runs your gym routine on your G2 glasses, one set at a time, so your phone can stay in your
-pocket.
-
-On the glasses:
-- The home screen shows today's routine, the number of exercises and about how long it takes. Press to
-  start; swipe to pick another routine.
-- Each set shows the exercise, the set number, the target (for example 10 × 20 kg, or L 10 × 20 kg for
-  one side) and what you did last time.
-- Press when the set is done. The rest timer starts with large digits and shows what comes next. Press to
-  skip the rest; when it ends you see GO and the next set.
-- Swipe to move to another exercise if a machine is busy. Long press to log the reps you actually did.
-- Double press for a menu: resume, end the workout, or close the app.
-- At the end you see the sets done, the time, and your workouts this week.
-
-On the phone:
-- Make and edit routines: sets, reps or timed holds, weight in kg or lb or bodyweight, rest, and left and
-  right sides.
-- Start from three example routines, or paste a routine as text.
-- Plan your week: pick a routine for each day.
-- History: every session with its sets. Correct the reps or weight of a set afterwards. See your last
-  values for each exercise, your workouts this week against a weekly target, and your streak of weeks on
-  target.
-- Back up all your data as a file or copied text, and restore it later.
-
-Private by design: no account, no server, no network access. Your routines and history stay on your phone.
-
-Workout Glass is not medical advice. Check with a qualified professional before you start a new exercise
-programme.
+- Glasses: the exercise and set, the reps and weight, the gym clock and the next exercise in the four corners;
+  press = set done and rest timer, press again = skip the rest, press on a timed hold = countdown that ticks
+  the set; swipe = previous or next exercise; on a rest day swipe through saved workouts and press to use
+  one today; double press closes the app.
+- Phone: week calendar and date picker; exercise pictures, form-video link, last time, prefilled sets, kg or lb
+  per exercise, bar and plates, left and right side by side; pain 0 to 10 with a limit; workouts written as
+  plain text, scheduled or used on any day, or pasted for one date; progress charts, body weight,
+  left-vs-right balance, history; three styles, light and dark; CSV export, backup and restore.
+- Private: no account, no server, no network access; stored on the phone; uninstalling deletes the data.
+- Not medical advice.
 
 ## Routines track entry
 
-**The task.** Getting through a planned strength session: knowing which exercise and set comes next, what
-load and reps to aim for, how long to rest, and recording what was done. Without help this means
-unlocking a phone between sets, scrolling a notes app or a spreadsheet, and timing rests on a separate
-clock.
+**The task.** Getting through a planned strength session: which exercise and set comes next, what load and
+reps to aim for, how long to rest, and recording what was done, left and right, without unlocking a phone
+between sets.
 
-**How Workout Glass completes it.** The routine runs on the glasses one set at a time. One press records
-the set and starts the rest timer; the next set and last time's values are already on screen. The phone
-can stay locked in a pocket for the whole session: the timer uses absolute deadlines, so it stays correct
-even if the phone sleeps, and an interrupted workout resumes where it stopped.
+**How Workout Glass completes it.** The day's workout runs on the glasses one set at a time. One press records
+the set and starts the rest timer; the next set, its weight and the next exercise are already on screen. The
+phone can stay locked in a pocket: timers count down from absolute end times, so they stay right when the
+phone sleeps, and every press is saved at once.
 
-**How it fits into repeated use.** Routines are made once and reused. A week plan puts the right routine on
-the glasses home screen each day ("Today: Full body A"). Every session goes into history, and the next
-time the same exercise comes up the glasses show what was done last time, so the user knows when to add
-weight. The weekly count and the streak of weeks on target give a reason to come back three times a week.
+**How it fits into repeated use.** Workouts are written once and scheduled on weekdays; each day opens on the
+right one. Every session is kept, the next time an exercise comes up its sets start from last time's weight
+and reps, and the Progress page shows each lift's trend, body weight and left-vs-right balance, week after
+week.
 
-## Release notes, version 1.0.0 (en)
+## Release notes, version 1.1.0 (en)
 
-Runs your gym routine on G2 glasses set by set, with a large rest timer and last time's values. Plan your
-week, keep your history and back it up, all on your phone.
+Rebuilt from the developer's own workout app: week calendar, exercise pictures and form videos, bar and plate
+maths, left and right sides, pain ratings, progress charts and history, plus the glasses: press for set done
+and rest, swipe between exercises, all with the phone in your pocket.
 
 ## Permissions
 
-None. `app.json` declares `"permissions": []`. The app does not use the network, location, microphones,
-camera or photo album.
+None. `app.json` declares `"permissions": []`. The app does not use the network, location, microphone,
+camera or photo album. Form-video links open YouTube outside the app only when you tap one.
 
 ## Privacy
 
-- Your routines, week plan, settings and workout history are stored only on your phone, in the Even
-  Realities app's local storage for Workout Glass.
+- Your workouts, history, settings and pain ratings are stored only on your phone, in the Even Realities
+  app's local storage for Workout Glass.
 - Workout Glass has no account and no server. It sends nothing anywhere and contains no analytics or
   tracking. It has no network permission, and its content security policy allows no external connections.
-- Export and import happen only when you start them, on the Settings page. An exported backup is a JSON
-  file or text that you choose where to keep.
-- Uninstalling Workout Glass removes its stored data from your phone. Export a backup first if you want to
-  keep it.
+- Export and restore happen only when you start them, on the Settings page.
+- Uninstalling Workout Glass removes its stored data from your phone. Download or copy a backup first.
 - Workout Glass does not read your name, email, location or any other personal information.
 
 ## Third-party services
@@ -92,25 +72,27 @@ None.
 
 ## Developer information
 
-Developer: eugene8080. Source code (MIT licence): github.com/eugene8080/workout-glass (public at
-submission). Contact details for the listing are entered in the Dev Portal by the developer.
+Developer: eugene8080. Source code (MIT licence): github.com/eugene8080/workout-glass. Contact details for
+the listing are entered in the Dev Portal by the developer.
 
-## Screenshots (simulator framebuffer, synthetic data)
+## Glasses screenshots (simulator framebuffer, synthetic data)
 
-Made by `npm run test:simulator` from the simulator's screenshot API (the same framebuffer as its
-screenshot button).
+Made by `npm run test:simulator` from the simulator's screenshot API (576 × 288).
 
-1. `store/screenshots/01-home.png`: home, today's routine.
-2. `store/screenshots/02-set.png`: a set with target and last time.
-3. `store/screenshots/03-rest.png`: rest timer with large digits.
-4. `store/screenshots/04-go.png`: GO after the rest.
-5. `store/screenshots/05-next-exercise.png`: swipe to the next exercise.
-6. `store/screenshots/06-menu.png`: workout menu.
-7. `store/screenshots/07-log-actual.png`: long press to log actual reps.
-8. `store/screenshots/08-finish.png`: workout done, week count and streak.
-9. `store/screenshots/09-home-after.png`: home after the workout.
+1. `store/screenshots/01-pick.png`: rest day, pick a saved workout.
+2. `store/screenshots/02-set.png`: the first set with its reps and weight.
+3. `store/screenshots/03-rest.png`: rest timer with its end time.
+4. `store/screenshots/04-next-exercise.png`: the next exercise.
+5. `store/screenshots/05-hold.png`: a timed hold counting down (left side).
+6. `store/screenshots/06-all-done.png`: every set done.
+7. `store/screenshots/07-gym-done.png`: gym finished.
+
+## Phone screenshots (390 px, synthetic data)
+
+Made by `npm run test:phone`: `store/phone/light-*.png` and `store/phone/dark-*.png` for week, day,
+exercise (barbell, single-leg, timed hold), workouts, progress and settings.
 
 ## Icon
 
-`store/icon/icon-24.png`: 24 × 24, opaque #F4F4F4 on transparent, complete 2 × 2 blocks (checked by
-`npm run icon`). Source: `store/icon/icon.svg`. Preview: `store/icon/icon-preview-240.png`.
+`store/icon/icon-24.png` (unchanged from 1.0.0): 24 × 24, opaque #F4F4F4 on transparent, complete 2 × 2
+blocks (checked by `npm run icon`). The app's own launch screen uses the hexagon icon.

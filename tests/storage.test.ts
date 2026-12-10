@@ -1,139 +1,336 @@
+// Storage layer: the key-value write queue (src/storage/kv.ts) and the document store (src/storage/store.ts).
+// Synthetic data only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { App, type Platform } from '../src/app.ts';
-import { emptyData, validateData } from '../src/model.ts';
-import { DATA_KEY, decodeData, encodeData, exportDocument, migrate, parseImport, type Migration } from '../src/storage.ts';
-import { firstRunData, STARTERS, copyStarter, kgToRoundLb } from '../src/starters.ts';
-import { MONDAY_9AM, sampleData, session } from './fixtures.ts';
+import { KeyValueStore, MAX_VALUE_CHARS, ValueTooLargeError, bridgeBackend, type Backend } from '../src/storage/kv.ts';
+import {
+  DeviceSettings, DeviceStore, LoadError, META_KEY, backupDocument, parseBackup, type Session,
+} from '../src/storage/store.ts';
 
-function memoryPlatform(initial: Record<string, string> = {}): Platform & { store: Map<string, string>; writes: string[] } {
-  const store = new Map(Object.entries(initial));
-  const writes: string[] = [];
-  return {
-    store, writes,
-    async read(key) { return store.get(key) ?? null; },
-    async write(key, value) { writes.push(key); store.set(key, value); },
-    async exit() {},
-    render() {},
-  };
+const PROGRAM = 'MONDAY - Full body\n- Goblet squat: 3x10 @ 16kg\n- Plank: 3x30s\n';
+
+/** An in-memory stand-in for the Even app's storage. `writes` records every call in order. */
+class MemoryBackend implements Backend {
+  values = new Map<string, string>();
+  writes: [string, string][] = [];
+  refuse: (key: string) => boolean = () => false;
+  /** While set, every write waits for this promise: the WebView is suspended mid-call. */
+  hold: Promise<void> | null = null;
+  inFlight = 0;
+  maxInFlight = 0;
+  async read(key: string): Promise<string | null> { return this.values.get(key) ?? null; }
+  async write(key: string, value: string): Promise<void> {
+    this.inFlight++;
+    this.maxInFlight = Math.max(this.maxInFlight, this.inFlight);
+    try {
+      if (this.hold) await this.hold;
+      if (this.refuse(key)) throw new Error('The Even app refused to save');
+      this.writes.push([key, value]);
+      if (value === '') this.values.delete(key); else this.values.set(key, value);
+    } finally { this.inFlight--; }
+  }
 }
 
-test('backup export imports back to identical data', () => {
-  const data = { ...sampleData(), history: [session('wk-a1', MONDAY_9AM)] };
-  const result = parseImport(exportDocument(data, MONDAY_9AM, '1.0.0'));
-  assert.equal(result.ok, true);
-  if (result.ok) assert.deepEqual(result.data, data);
-  // A bare data document (no wrapper) is accepted too.
-  const bare = parseImport(encodeData(data));
-  assert.equal(bare.ok, true);
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>(r => { resolve = r; });
+  return { promise, resolve };
+}
+
+const session = (date: string, dayId: string, reps = 10): Session => ({
+  id: `${date}_${dayId}`, date, dayId, updatedAt: 1,
+  exercises: { 'goblet-squat': { name: 'Goblet squat', unit: 'kg', sets: [
+    { side: null, weight: 16, reps, seconds: null, done: true },
+    { side: null, weight: 16, reps: null, seconds: null, done: false },
+  ], pain: 2 } },
 });
 
-test('invalid imports are refused with reasons and leave current data and storage untouched', async () => {
-  const platform = memoryPlatform({ [DATA_KEY]: encodeData(sampleData()) });
-  const app = new App(platform);
-  await app.load(MONDAY_9AM);
-  const before = JSON.stringify(app.data);
-  const storedBefore = platform.store.get(DATA_KEY);
-  const writesBefore = platform.writes.length;
+async function open(backend: MemoryBackend): Promise<DeviceStore> {
+  const store = new DeviceStore(new KeyValueStore(backend), PROGRAM);
+  await store.init();
+  return store;
+}
 
-  const broken = JSON.parse(exportDocument(sampleData(), MONDAY_9AM, '1.0.0'));
-  broken.data.routines[0].exercises[0].sets = 0;          // out of range
-  broken.data.routines[0].exercises[1].unit = 'stone';    // unknown unit
-  broken.data.plan[3] = 'rt-missing';                     // unknown routine
-  const cases: [string, RegExp][] = [
-    [JSON.stringify(broken), /sets: must be a whole number from 1 to 20/],
-    ['{"app":"other-app","data":{}}', /not a Workout Glass backup/],
-    ['{ not json', /not valid JSON/],
-    ['', /empty/],
-    [JSON.stringify({ ...JSON.parse(encodeData(sampleData())), schema: 99 }), /newer version/],
-    [JSON.stringify({ app: 'workout-glass', schema: 1, data: { ...JSON.parse(encodeData(sampleData())), schema: 2 } }), /disagree/],
+test('first run writes the starter program and an index, and reads back the same', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  assert.equal(store.firstRun, true);
+  assert.equal(store.data.programText, PROGRAM);
+  await store.flush();
+  assert.ok(backend.values.has(META_KEY));
+  const again = await open(backend);
+  assert.equal(again.firstRun, false);
+  assert.equal(again.data.programText, PROGRAM);
+});
+
+test('round trip: program, prefs, media and sessions in two months survive a restart', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.setProgramText(`${PROGRAM}\nWORKOUT - Extra\n- Push-up: 3x10\n`);
+  await store.setPrefs({ unit: 'lb', rest: 120, viewUnit: 'kg', painLimit: 4 });
+  await store.setMedia('goblet-squat', { video: 'https://www.youtube.com/watch?v=abcdefghijk' });
+  await store.saveSession(session('2026-11-30', 'mon'));
+  await store.saveSession(session('2026-12-03', 'thu', 8));
+  await store.saveSession({ id: '2026-12-03_body', date: '2026-12-03', dayId: 'body', bodyWeight: 70.5, unit: 'kg', exercises: {}, updatedAt: 2 });
+  await store.flush();
+  const monthKeys = [...backend.values.keys()].filter(k => k.includes(':s:')).sort();
+  assert.deepEqual(monthKeys, ['wg:1:s:2026-11', 'wg:1:s:2026-12'], 'one record per month');
+
+  const again = await open(backend);
+  assert.deepEqual(again.data, store.data);
+  assert.equal(again.data.sessions['2026-12-03_thu'].exercises['goblet-squat'].sets[0].reps, 8);
+  assert.equal(again.data.prefs?.unit, 'lb');
+  assert.equal(again.data.prefs?.painLimit, 4);
+});
+
+test('a new month is indexed before its first record is written', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.flush();
+  backend.writes = [];
+  await store.saveSession(session('2027-01-04', 'mon'));
+  await store.flush();
+  assert.deepEqual(backend.writes.map(([key]) => key), [META_KEY, 'wg:1:s:2027-01']);
+});
+
+test('deleting a session and clearing a video are saved', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.saveSession(session('2026-12-01', 'tue'));
+  await store.setMedia('plank', { video: 'https://youtu.be/abcdefghijk' });
+  await store.deleteSession('2026-12-01_tue');
+  await store.setMedia('plank', null);
+  await store.flush();
+  const again = await open(backend);
+  assert.deepEqual(again.data.sessions, {});
+  assert.deepEqual(again.data.media, {});
+});
+
+test('a value over the size limit is refused before anything changes', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.flush();
+  const before = structuredClone(store.data);
+  const huge = session('2026-12-01', 'tue');
+  // 3000 exercises with 150-character names put the month's record over the 400,000-character limit.
+  for (let i = 0; i < 3000; i++) huge.exercises[`ex-${i}`] = { name: `Exercise ${i}`.padEnd(150, '.'), sets: [] };
+  await assert.rejects(store.saveSession(huge), ValueTooLargeError);
+  assert.deepEqual(store.data, before, 'the in-memory session was rolled back');
+  assert.throws(() => store.kv.set('wg:test', 'x'.repeat(MAX_VALUE_CHARS + 1)), ValueTooLargeError);
+});
+
+test('invalid backups are refused with every problem listed, and nothing is replaced', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.saveSession(session('2026-12-01', 'tue'));
+  await store.flush();
+  const snapshot = new Map(backend.values);
+  const dataBefore = structuredClone(store.data);
+  const good = JSON.parse(backupDocument(store.data, Date.UTC(2026, 11, 10), '1.1.0'));
+  const cases: [string, string, RegExp][] = [
+    ['empty', '', /empty/],
+    ['not JSON', '{"programText": ', /not valid JSON/],
+    ['another app', JSON.stringify({ ...good, app: 'other' }), /not a Workout Glass backup/],
+    ['newer schema', JSON.stringify({ ...good, schema: 99 }), /newer version/],
+    ['no sessions', JSON.stringify({ programText: PROGRAM }), /sessions: missing/],
+    ['bad date', JSON.stringify({ ...good, sessions: { '2026-02-31_tue': { ...session('2026-02-31', 'tue') } } }), /real YYYY-MM-DD date/],
+    ['bad set', JSON.stringify({ ...good, sessions: { '2026-12-01_tue': { ...good.sessions['2026-12-01_tue'],
+      exercises: { 'goblet-squat': { name: 'Goblet squat', sets: [{ side: 'X', weight: -5, reps: 'ten', seconds: null, done: 'yes' }] } } } } }),
+    /side must be L, R or empty/],
+    ['mismatched id', JSON.stringify({ ...good, sessions: { '2026-12-02_tue': good.sessions['2026-12-01_tue'] } }), /id field does not match/],
+    ['pain out of range', JSON.stringify({ ...good, sessions: { '2026-12-01_tue': { ...good.sessions['2026-12-01_tue'],
+      exercises: { 'goblet-squat': { ...good.sessions['2026-12-01_tue'].exercises['goblet-squat'], pain: 11 } } } } }), /pain must be/],
   ];
-  for (const [text, reason] of cases) {
-    const result = parseImport(text);
-    assert.equal(result.ok, false, text.slice(0, 40));
-    if (!result.ok) assert.ok(result.problems.some(p => reason.test(p)), `${reason} in ${result.problems.join(' | ')}`);
+  for (const [label, text, expected] of cases) {
+    const result = parseBackup(text);
+    assert.equal(result.ok, false, label);
+    if (!result.ok) assert.match(result.problems.join('\n'), expected, label);
   }
-  const all = parseImport(JSON.stringify(broken));
-  if (!all.ok) assert.ok(all.problems.length >= 3, 'every problem is reported, not only the first');
-
-  // The page only calls replaceData after ok === true, so nothing changed.
-  assert.equal(JSON.stringify(app.data), before);
-  assert.equal(platform.store.get(DATA_KEY), storedBefore);
-  assert.equal(platform.writes.length, writesBefore);
+  // A malformed set also reports its other problems, not just the first.
+  const bad = parseBackup(cases[6][1]);
+  assert.ok(!bad.ok && bad.problems.length >= 4, 'all problems of a set are listed');
+  assert.deepEqual(store.data, dataBefore, 'parsing never touches the store');
+  assert.deepEqual(backend.values, snapshot, 'nothing was written');
 });
 
-test('a valid import replaces data, but not while a workout is running', async () => {
-  const platform = memoryPlatform();
-  const app = new App(platform);
-  await app.load(MONDAY_9AM);
-  const incoming = { ...sampleData(), history: [session('wk-b1', MONDAY_9AM - 86_400_000)] };
-  app.start(app.data.routines[0], MONDAY_9AM);
-  assert.throws(() => app.replaceData(incoming, MONDAY_9AM), /End the current workout/);
-  app.end(MONDAY_9AM + 1000);
-  app.replaceData(incoming, MONDAY_9AM + 2000);
-  await app.flush();
-  assert.deepEqual(decodeData(platform.store.get(DATA_KEY)), { kind: 'ok', data: incoming, migrated: false });
-});
-
-test('unreadable stored data is kept, never overwritten, until the user acts', async () => {
-  const platform = memoryPlatform({ [DATA_KEY]: '{"schema":1,"routines":"oops"}' });
-  const app = new App(platform);
-  await app.load(MONDAY_9AM);
-  assert.ok(app.loadProblems.length > 0);
-  assert.equal(app.unreadableData, '{"schema":1,"routines":"oops"}');
-  assert.equal(app.view.kind, 'message');
-  assert.throws(() => app.setData(emptyData()), /unreadable/);
-  await app.flush();
-  assert.equal(platform.store.get(DATA_KEY), '{"schema":1,"routines":"oops"}');
-  app.startOver(MONDAY_9AM);
-  await app.flush();
-  assert.equal(decodeData(platform.store.get(DATA_KEY)).kind, 'ok');
-});
-
-test('first run seeds two starter copies and a Mon/Wed/Fri plan', async () => {
-  const platform = memoryPlatform();
-  const app = new App(platform);
-  await app.load(MONDAY_9AM);
-  assert.deepEqual(app.data.routines.map(r => r.name), ['Full body A', 'Full body B']);
-  assert.equal(app.data.plan.filter(Boolean).length, 3);
-  assert.deepEqual(validateData(app.data).problems, []);
-  await app.flush();
-  assert.ok(platform.store.has(DATA_KEY));
-});
-
-test('starters are valid in both units and copies get fresh ids', () => {
-  for (const starter of STARTERS) {
-    for (const unit of ['kg', 'lb'] as const) {
-      const a = copyStarter(starter, unit);
-      const b = copyStarter(starter, unit);
-      assert.notEqual(a.id, b.id);
-      assert.deepEqual(validateData({ ...emptyData(), routines: [a] }).problems, []);
-      assert.ok(a.exercises.every(e => e.unit === unit));
-    }
-  }
-  assert.equal(kgToRoundLb(16), 35);
-  assert.deepEqual(validateData(firstRunData(emptyData())).problems, []);
-});
-
-test('migration runner upgrades step by step and refuses gaps and newer schemas', () => {
-  const steps: Record<number, Migration> = {
-    1: doc => ({ ...doc, schema: 2, added: true }),
-    2: doc => ({ ...doc, schema: 3, renamed: doc.added }),
+test("restore accepts this app's backup and the original app's file, skipping records this app does not use", async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.saveSession(session('2026-11-02', 'mon'));
+  await store.flush();
+  // The original app's "Download backup" shape: no app tag, records of features this app lacks, a photo.
+  const original = {
+    exportedAt: '2026-12-01T00:00:00.000Z', programText: PROGRAM, programUpdatedAt: 5,
+    sessions: {
+      '2026-12-01_tue': session('2026-12-01', 'tue', 12),
+      '2026-12-01_test': { id: '2026-12-01_test', date: '2026-12-01', dayId: 'test', exercises: {}, test: {} },
+      '2026-12-02_check': { id: '2026-12-02_check', date: '2026-12-02', dayId: 'check', exercises: {} },
+      '2026-12-02_other-mon': { id: '2026-12-02_other-mon', date: '2026-12-02', dayId: 'other-mon', exercises: {} },
+    },
+    media: { 'goblet-squat': { asset: 'photo-1', image: null, video: 'https://www.youtube.com/watch?v=abcdefghijk' } },
+    prefs: { unit: 'kg', rest: 60, viewUnit: null, painLimit: 3, bfr: false },
+    phases: { active: 1 },
   };
-  const upgraded = migrate({ schema: 1, keep: 'x' }, steps, 3);
-  assert.deepEqual(upgraded, { doc: { schema: 3, keep: 'x', added: true, renamed: true }, migrated: true, problems: [] });
-  assert.equal(migrate({ schema: 1 }, { 1: steps[1] }, 3).doc, null, 'a missing step is an error');
-  assert.match(migrate({ schema: 4 }, steps, 3).problems[0], /newer version/);
-  assert.equal(migrate({ schema: 'one' }, steps, 3).doc, null);
-  assert.deepEqual(migrate({ schema: 1 }).problems, [], 'current schema 1 needs no migration');
+  const result = parseBackup(JSON.stringify(original));
+  assert.ok(result.ok);
+  if (!result.ok) return;
+  assert.deepEqual(result.skipped, { sessions: 3, photos: 1, other: ['training phases'] });
+  await store.replaceAll(result.data);
+  await store.flush();
+  const again = await open(backend);
+  assert.deepEqual(Object.keys(again.data.sessions), ['2026-12-01_tue']);
+  assert.equal(again.data.sessions['2026-12-01_tue'].exercises['goblet-squat'].sets[0].reps, 12);
+  assert.deepEqual(again.data.media, { 'goblet-squat': { video: 'https://www.youtube.com/watch?v=abcdefghijk', updatedAt: 0 } });
+  assert.equal(again.data.prefs?.rest, 60);
+  assert.ok(![...backend.values.keys()].some(k => k.startsWith('wg:1:')), 'the old generation was cleared');
+
+  // And this app's own backup round-trips.
+  const own = parseBackup(backupDocument(again.data, Date.now(), '1.1.0'));
+  assert.ok(own.ok);
+  if (own.ok) assert.deepEqual(Object.keys(own.data.sessions), ['2026-12-01_tue']);
 });
 
-test('validation rejects duplicate ids, bad weights and empty names', () => {
-  const data = sampleData();
-  const routine = data.routines[0];
-  const bad = { ...data, routines: [routine, { ...routine, name: '  ', exercises: [{ ...routine.exercises[0], weight: 10.1 }] }] };
-  const { problems } = validateData(JSON.parse(JSON.stringify(bad)));
-  assert.ok(problems.some(p => /duplicate id/.test(p)));
-  assert.ok(problems.some(p => /steps of 0.25/.test(p)));
-  assert.ok(problems.some(p => /must not be empty/.test(p)));
+test('an interrupted restore leaves the old data in force', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.saveSession(session('2026-11-02', 'mon', 9));
+  await store.flush();
+  const restored = parseBackup(JSON.stringify({ programText: 'WORKOUT - Other\n- Push-up: 3x10\n', sessions: { '2026-12-01_tue': session('2026-12-01', 'tue') } }));
+  assert.ok(restored.ok);
+  if (!restored.ok) return;
+  // The app is closed before the index switch reaches storage: the meta write is refused.
+  backend.refuse = key => key === META_KEY;
+  await store.replaceAll(restored.data);
+  await assert.rejects(store.flush(), /refused/);
+  const reopened = await open(backend);
+  assert.deepEqual(Object.keys(reopened.data.sessions), ['2026-11-02_mon']);
+  assert.equal(reopened.data.sessions['2026-11-02_mon'].exercises['goblet-squat'].sets[0].reps, 9);
+  assert.equal(reopened.data.programText, PROGRAM);
+});
+
+test('corrupt saved data stops the load and is never overwritten', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.saveSession(session('2026-12-01', 'tue'));
+  await store.flush();
+  backend.values.set('wg:1:s:2026-12', '{"2026-12-01_tue": {"id": "2026-12-01_tue", ');
+  const before = new Map(backend.values);
+  backend.writes = [];
+  await assert.rejects(open(backend), LoadError);
+  assert.deepEqual(backend.writes, []);
+  assert.deepEqual(backend.values, before);
+  backend.values.set(META_KEY, JSON.stringify({ app: 'workout-glass', schema: 7, generation: 1, months: [], updatedAt: 0 }));
+  await assert.rejects(open(backend), /newer version/);
+});
+
+test('a write while the WebView is suspended: one call in flight, newer values wait, nothing is lost', async () => {
+  const backend = new MemoryBackend();
+  const kv = new KeyValueStore(backend);
+  const suspended = deferred();
+  backend.hold = suspended.promise;
+  kv.set('wg:a', '1');               // in flight, held by the suspension
+  kv.set('wg:a', '2');               // replaced before it is written
+  kv.set('wg:b', 'x');
+  kv.set('wg:a', '3');               // latest a, now after b in the queue
+  assert.equal(kv.get('wg:a'), '3', 'reads see the newest value at once');
+  assert.equal(kv.busy, true);
+  let flushed = false;
+  const flush = kv.flush().then(() => { flushed = true; });
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(flushed, false, 'flush waits while suspended');
+  assert.equal(backend.writes.length, 0);
+  backend.hold = null;
+  suspended.resolve();
+  await flush;
+  assert.deepEqual(backend.writes, [['wg:a', '1'], ['wg:b', 'x'], ['wg:a', '3']]);
+  assert.equal(backend.values.get('wg:a'), '3');
+  assert.equal(backend.maxInFlight, 1, 'never two bridge calls at once');
+  assert.equal(kv.busy, false);
+});
+
+test('a session saved while suspended reaches storage after resume', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.flush();
+  const suspended = deferred();
+  backend.hold = suspended.promise;
+  const s = session('2026-12-01', 'tue');
+  await store.saveSession(s);
+  s.exercises['goblet-squat'].sets[1].done = true;
+  s.updatedAt = 3;
+  await store.saveSession(s);
+  assert.equal(store.pending(), true);
+  backend.hold = null;
+  suspended.resolve();
+  await store.flush();
+  const again = await open(backend);
+  assert.equal(again.data.sessions['2026-12-01_tue'].exercises['goblet-squat'].sets[1].done, true);
+});
+
+test('a refused write is reported, kept and retried; recovery is reported too', async () => {
+  const backend = new MemoryBackend();
+  const kv = new KeyValueStore(backend);
+  const errors: (string | null)[] = [];
+  kv.onError = error => { errors.push(error ? error.message : null); };
+  let refusals = 2;
+  backend.refuse = () => refusals-- > 0;
+  kv.set('wg:a', 'first');
+  await assert.rejects(kv.flush(), /refused/);
+  assert.deepEqual(errors, ['The Even app refused to save']);
+  assert.equal(kv.status.failed, true);
+  kv.set('wg:b', 'second');          // queued behind the failed value, not lost
+  kv.retry();                        // the app's 1-second tick calls this
+  await assert.rejects(kv.flush(), /refused/);
+  kv.retry();
+  await kv.flush();
+  assert.equal(backend.values.get('wg:a'), 'first');
+  assert.equal(backend.values.get('wg:b'), 'second');
+  assert.deepEqual(errors, ['The Even app refused to save', 'The Even app refused to save', null]);
+});
+
+test('a value set during a refused call replaces it instead of being overwritten by the retry', async () => {
+  const backend = new MemoryBackend();
+  const kv = new KeyValueStore(backend);
+  const gate = deferred();
+  backend.hold = gate.promise;
+  backend.refuse = () => true;
+  kv.set('wg:a', 'old');
+  kv.set('wg:a', 'new');             // queued while "old" is in flight
+  backend.hold = null;
+  gate.resolve();
+  await assert.rejects(kv.flush());
+  backend.refuse = () => false;
+  kv.retry();
+  await kv.flush();
+  assert.equal(backend.values.get('wg:a'), 'new');
+  assert.deepEqual(backend.writes, [['wg:a', 'new']]);
+});
+
+test('Even bridge backend: empty string is absent, false is a refusal', async () => {
+  const stored = new Map<string, string>();
+  let accept = true;
+  const backend = bridgeBackend({
+    async getLocalStorage(key) { return stored.get(key) ?? ''; },
+    async setLocalStorage(key, value) { if (accept) stored.set(key, value); return accept; },
+  });
+  assert.equal(await backend.read('missing'), null);
+  await backend.write('k', 'v');
+  assert.equal(await backend.read('k'), 'v');
+  accept = false;
+  await assert.rejects(backend.write('k', 'w'), /refused/);
+});
+
+test('per-device settings persist in one record', async () => {
+  const backend = new MemoryBackend();
+  const kv = new KeyValueStore(backend);
+  const settings = new DeviceSettings(kv);
+  settings.set('appearance', { mode: 'dark', style: 'mono' });
+  settings.set('planDrafts', { '2026-12-01_tue': 'Push-up: 3x10' });
+  settings.set('planDrafts', null);
+  await kv.flush();
+  const kv2 = new KeyValueStore(backend);
+  await kv2.load(['wg:device']);
+  const again = new DeviceSettings(kv2);
+  assert.deepEqual(again.get('appearance'), { mode: 'dark', style: 'mono' });
+  assert.equal(again.get('planDrafts'), null);
 });

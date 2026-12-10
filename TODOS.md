@@ -2,6 +2,78 @@
 
 Updated: 2026-12-10 (UTC).
 
+## v1.1.0: a port of the developer's own workout app (opened 2026-12-10 UTC)
+
+### Why 1.0.0 was replaced
+
+- 2026-12-10: 1.0.0 (below) was built from scratch, with its own phone pages and glasses screens. The developer
+  installed the beta on G2 the same day and rejected it: it lacked many features of his own workout app and
+  did not look like it. He had expected a port of that app, made public.
+- 1.1.0 is that port: the phone pages, their look and behaviour come from his app (its gym features only), the glasses screens from his Workout Glass 0.2.1, and the storage is on the phone (no account,
+  no server, `"permissions": []`). 1.0.0's phone and glasses code was deleted; its Even Hub plumbing (pack,
+  icon, input mapping, check scripts) was reused.
+- Later (after the contest): fold this build into the developer's private app repo as a second build target,
+  so there is one codebase. Plan written 2026-12-10, kept outside this repo.
+
+### Done (2026-12-10)
+
+- [x] Port: Week (8-week calendar, date picker, week arrows), day (workout for this day, saved or pasted plan,
+  "Back to ..."), exercise (photo or line drawing, form-video link, how-to, last time, prefill, kg/lb, bar and
+  plates, sides, add/remove sets, tick, rest timers per side, timed holds, pain 0-10), Workouts (one box per
+  workout, weekday, copy, use today, delete, add, edit all as text), Progress (stats, All lifts chart, body
+  weight, left vs right, history), Settings (unit, rest, pain limit, appearance, glasses help, CSV, backup).
+- [x] Storage on the phone: `src/storage/` (Even SDK `setLocalStorage`, one month of sessions per key, schema 1,
+  restore switches a generation in one write, writes queued and retried). Backup: download, copy, restore from
+  file or pasted text with full validation (also reads the original app's backup file).
+- [x] Glasses: 0.2.1 corner layout and right-edge inset, fed in process; press, swipe, root double press
+  (`shutDownPageContainer(1)`), rest-day workout picker.
+- [x] Checks: `npm run build`, `npm test` (43), `npm run test:phone` (390 px, light and dark, approved proxy,
+  exit IP checked), `npm run test:simulator` (full glasses run), look comparison with the original (light),
+  `npm run pack`: `.local/workout-glass-1.1.0.ehpk`, 2,171,232 bytes, SHA-256
+  `62d561735396a0434b5d74ffa1b4dbab978186b7d62674d27157aa0d1ef43512`.
+
+### Differences from the original app (each on purpose)
+
+- One program instead of the original's three sections: one hexagon per day on the Week calendar, and
+  tapping a day opens it directly (the original opened a dialog to choose one of three workouts).
+- Left out as personal, non-gym features: the original's training phases, Tests page, daily check-ins, cuff
+  setting, distance logging, safety notes, related settings and how-to guides, and its exercise-name table;
+  its program is replaced by three invented routines.
+- Left out as server features: sign-in, sync, the account section, glasses tokens; a "Your data" section says
+  where the data is and that uninstalling deletes it.
+- Pain limit moved to Settings (the original set it on its Tests page).
+- Uploaded custom photos and image links are left out: the SDK publishes no storage size limit and image
+  links would be network requests. Built-in photos, line drawings and the YouTube link stay.
+- No YouTube thumbnail on the form-video link (it would be a network request).
+- Fonts are bundled (same families) instead of loaded from Google Fonts.
+- Backup adds "Copy backup" and "Restore from pasted text", and every export shows its text, because the Even
+  app's WebView may not save downloads.
+- The first ticked set starts the gym clock, so rest timers show on the glasses without pressing Start gym.
+- After a tick the glasses move to the next set to do (the original kept showing the ticked set).
+- Opening an exercise page puts that exercise on the glasses; glasses gestures act through the same code as
+  the phone's tick and Start buttons and redraw the phone page.
+- Timers still running when the app is closed are cancelled on the next start, as in the original.
+- The per-exercise charts listed in the brief are not in the original's current Progress page (it removed
+  them), so they are not in the port either.
+- Brand reads "Workout Glass" (the original: "Workouts").
+
+### Skipped (not needed to submit; do later)
+
+- [ ] README polish beyond a correct summary.
+- [ ] Dark-mode pairs in the look comparison (light only was run; the phone check covers dark).
+- [ ] A hexagon store icon: the Even Hub icon stays 1.0.0's 24 × 24 dumbbell; the app's launch screen uses
+  the hexagon.
+- [ ] Measure the Even app's real per-value storage limit on a phone (none is published; the app caps a value
+  at 400,000 characters and splits history by month).
+
+### Open
+
+- [ ] Beta test on the developer's G2. Waits on: the developer, after the coordinator uploads 1.1.0. Check:
+  phone locked, glasses only: pick a workout on a rest day, tick sets, skip a rest, a timed hold, swipe
+  between exercises, double press exit; then the phone page shows the same sets.
+- [ ] Upload 1.1.0 (`evenhub upload .local/workout-glass-1.1.0.ehpk -m ...`) and submit. Waits on: the
+  developer's OK; the coordinator runs the upload.
+
 ## v1.0.0 for the Even Hub "Daily Utility" contest, track Routines (opened 2026-12-10 UTC)
 
 Deadline: published on Even Hub before 2026-12-20 16:00 UTC. Review takes 2 or more days, so submit by about

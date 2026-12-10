@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Same policy as the app: no external sources; connect-src only this origin and the simulator's IPC. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://ipc.localhost ipc:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+  <title>Workout Glass · glasses check</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <h1>Glasses check page</h1>
+  <p>Synthetic workout for scripts/check-simulator.mjs. Not part of the app.</p>
+  <pre id="status">Starting…</pre>
+  <script type="module" src="./harness.ts"></script>
+</body>
+</html>
