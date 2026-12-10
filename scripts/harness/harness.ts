@@ -5,7 +5,8 @@
 //
 // The long-press and swipe rules here mirror the app's (see README, "Glasses gestures"); rests are 5 s and
 // holds 4 s so a simulator run takes seconds. All names and numbers are invented. The first exercise has a long
-// name, so the run can check that it is cut before the top-centre timer (1.1.3).
+// name, so the run can check that it is cut before the top-centre timer (1.1.3). At the end, the run shows the
+// two set-list fold cases (1.1.4) through window.__wg.showFoldCase.
 import { waitForEvenAppBridge } from '@evenrealities/even_hub_sdk';
 import { GlassLoop, exitWithDialog, type GlassSource } from '../../src/glass/loop.ts';
 import { NativeWriter } from '../../src/glass/writer.ts';
@@ -105,6 +106,31 @@ const source: GlassSource = {
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 };
 
+/**
+ * 1.1.4: the brief's two set-list fold cases, for simulator captures. Each replaces the workout with one exercise
+ * at that point, with the gym 25 minutes in and a 90 s rest running for the set just done, as in a real workout.
+ */
+const FOLD_CASES = {
+  // One-sided, 4 sets a side, on set 3 L: 1L, 1R, 2L, 2R done. 8 lines, one too many.
+  'one-sided': { exercise: { id: 'reverse-lunge', name: 'Reverse lunge', kind: 'reps', reps: 10, seconds: null, weight: 20, sets: sided(4) }, done: 4 },
+  // Two-sided, 9 sets, on set 7: sets 1 to 6 done. 9 lines, two too many.
+  'two-sided': { exercise: { id: 'deadlift', name: 'Deadlift', kind: 'reps', reps: 5, seconds: null, weight: 70, sets: plain(9) }, done: 6 },
+} satisfies Record<string, { exercise: Exercise; done: number }>;
+type FoldCase = keyof typeof FOLD_CASES;
+
+function showFoldCase(name: FoldCase): void {
+  const { exercise, done } = FOLD_CASES[name];
+  const ex: Exercise = { ...exercise, sets: exercise.sets.map((set, i) => ({ ...set, done: i < done })) };
+  exercises.splice(0, exercises.length, ex);
+  index = 0;
+  const now = Date.now();
+  snapshot.gym = { startedAt: now - 25 * 60_000, finishedAt: null };
+  snapshot.timers = [];
+  const last = ex.sets[done - 1];
+  setTimer({ key: keyOf(last), exerciseId: ex.id, name: ex.name, setNumber: 1, holdUntil: null, restUntil: now + 90_000 }, keyOf(last));
+  changed();
+}
+
 /** On each tick: a hold whose countdown ended ticks its set and starts the rest, as the app does. */
 function onTick(now: number): void {
   for (const timer of snapshot.timers) {
@@ -132,7 +158,8 @@ async function boot(): Promise<void> {
   loop.start();
   (window as unknown as { __wg: unknown }).__wg = {
     state: () => ({ index, presses, allDone: allDone(), acks, ticks: loop.ticks, holds: loop.holds, flashing: loop.flashing, action: actionNow(Date.now()), snapshot: structuredClone(snapshot),
-      sets: exercises.map(e => e.sets.map(s => s.done)) }),
+      sets: exercises.map(e => e.sets.map(s => s.done)), panels: source.panels(Date.now(), loop.flashing) }),
+    showFoldCase,
   };
   render();
 }

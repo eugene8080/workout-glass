@@ -6,6 +6,7 @@
 //   long press = set done and rest; again = skip the rest; swipe down/up = next/previous exercise;
 //   long press on a timed hold = countdown that ticks the set; at the end = finish the gym; a single press
 //   logs nothing (1.1.2: it only flashes the hint); double press = shutDownPageContainer(1).
+// Before the double press it shows the two set-list fold cases of 1.1.4 (fold-one-sided, fold-two-sided).
 // For every screenshot it asserts that nothing is lit in the right 8 px (0.2.1 right-edge correction) or in
 // the central exclusion zone, and it records the SDK calls the page made.
 // Output: .local/simulator/*.png and .local/simulator-result.json.
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { decodePng, litPixels } from './png.mjs';
 import { isLocal } from './browser-route.mjs';
-import { CENTRAL_EXCLUSION, DISPLAY, TIMER_BOX, TIMER_RIGHT_INSET, WORKOUT_CORNERS } from '../src/glass/layout.ts';
+import { CENTRAL_EXCLUSION, DISPLAY, LINE_HEIGHT, SET_LIST, SET_LIST_LINES, TIMER_BOX, TIMER_RIGHT_INSET, WORKOUT_CORNERS } from '../src/glass/layout.ts';
 import { getTextWidth } from '@evenrealities/pretext';
 import { checkTopCentre, ink } from './simulator.mjs';
 
@@ -218,7 +219,26 @@ try {
   await shot('gym-done');
   result.checks.push('every set completed from glasses input alone; press at the end finishes the gym');
 
-  // 7. Double press on the root page: shutDownPageContainer(1), the host's exit dialog.
+  // 7. 1.1.4: the set-list fold, the brief's two cases. The list fills all 7 line slots, each slot has ink, the
+  // fold line is the top one, and nothing enters the clear centre (shot() checks that).
+  const FOLD_CASES = {
+    'one-sided': ['- 2 done', '- L 10 x 20kg', '- R 10 x 20kg', '/ L 10 x 20kg', 'o R 10 x 20kg', 'o L 10 x 20kg', 'o R 10 x 20kg'],
+    'two-sided': ['- 3 done', '- 5 x 70kg', '- 5 x 70kg', '- 5 x 70kg', '/ 5 x 70kg', 'o 5 x 70kg', 'o 5 x 70kg'],
+  };
+  for (const [name, expected] of Object.entries(FOLD_CASES)) {
+    await page.evaluate(n => window.__wg.showFoldCase(n), name);
+    await until(`${name} fold drawn`, async () => (await state()).panels[2] === expected.join('\n'));
+    await drawn();
+    const png = await shot(`fold-${name}`);
+    checkTopCentre(png, true, `fold-${name}`);
+    for (let line = 0; line < SET_LIST_LINES; line++) {
+      const lit = ink(png, { x: SET_LIST.x, y: SET_LIST.y + line * LINE_HEIGHT, width: SET_LIST.width, height: LINE_HEIGHT }).count;
+      assert.ok(lit > 20, `fold-${name}: set list line ${line + 1} is drawn (${lit} lit pixels)`);
+    }
+    result.checks.push(`fold ${name}: ${JSON.stringify(expected)}, all 7 set-list lines drawn, clear centre unlit`);
+  }
+
+  // 8. Double press on the root page: shutDownPageContainer(1), the host's exit dialog.
   const before = await page.evaluate(() => window.__calls.length);
   await input('double_click');
   const exitCall = await until('shutDownPageContainer call', () => page.evaluate(n => window.__calls.slice(n).find(c => c.method === 'shutDownPageContainer'), before), 5000);

@@ -1,6 +1,6 @@
 // Glasses layout, panel text and native containers (src/glass/layout.ts, panels.ts, native.ts).
 // Layout tests adapted from Workout Glass 0.2.1 (g2/tests/layout.test.ts); set list tests added in 1.1.1, hint tests in 1.1.2,
-// top-centre timer and top-row collision tests in 1.1.3.
+// top-centre timer and top-row collision tests in 1.1.3, set-list fold tests in 1.1.4.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getTextWidth, measureTextWrap } from '@evenrealities/pretext';
@@ -10,8 +10,10 @@ import {
   assertClearCenter, assertWorkoutLayout, centredNativeText, intersects, rightAlignedNativeText,
 } from '../src/glass/layout.ts';
 import {
-  FLASH_MARK, HINT, SET_LINE_MAX, duration, encodeFrame, hintLine, setLine, setListLines, workoutPanels, type GlassSet, type HintAction, type Selection, type Snapshot,
+  FLASH_MARK, HINT, MIN_FOLD, SET_LINE_MAX, duration, encodeFrame, foldLine, hintLine, setLine, setListLines, workoutPanels, type GlassSet, type HintAction, type Selection,
+  type Snapshot,
 } from '../src/glass/panels.ts';
+import { MAX_SETS } from '../src/phone/glass-contract.js';
 import { panels as nativePanels } from '../src/glass/native.ts';
 
 const NOW = Date.UTC(2026, 11, 10, 9, 30, 0);
@@ -158,25 +160,125 @@ test('timed holds, bodyweight, lb, checklists', () => {
   assert.deepEqual(setListLines(selection({ kind: 'checklist', sets: [kg(null, null, false)], current: 0 })), ['/ Tick off']);
 });
 
-test('too many sets: a window with the current set and the one before, ending "+N more"', () => {
-  const many = (n: number, current: number) => selection({ sets: Array.from({ length: n }, (_, i) => kg(5, 60 + i, i < current)), current });
-  // 7 sets fit exactly.
-  assert.equal(setListLines(many(7, 3)).length, 7);
-  assert.ok(!setListLines(many(7, 3)).some(line => line.startsWith('+')));
-  // 10 sets, on set 1: the first six, then +4 more.
-  assert.deepEqual(setListLines(many(10, 0)), ['/ 5 x 60kg', 'o 5 x 61kg', 'o 5 x 62kg', 'o 5 x 63kg', 'o 5 x 64kg', 'o 5 x 65kg', '+4 more']);
-  // On set 5: the set before (4) first.
-  assert.deepEqual(setListLines(many(10, 4)).slice(0, 2), ['- 5 x 63kg', '/ 5 x 64kg']);
-  // On the last set: the window ends with it.
-  const last = setListLines(many(10, 9));
-  assert.equal(last.length, SET_LIST_LINES);
-  assert.equal(last[5], '/ 5 x 69kg');
-  assert.equal(last[6], '+4 more');
-  for (let n = 1; n <= 30; n++) for (let c = 0; c < n; c++) {
-    const lines = setListLines(many(n, c));
-    assert.ok(lines.length <= SET_LIST_LINES);
-    assert.ok(lines.some(line => line.startsWith('/')), `${n} sets, current ${c}: current set shown`);
+// 1.1.4, from the developer's G2 test: "set list shows but runs out of space past 6 sets". The oldest done sets
+// fold into one line "- N done" (N = set lines folded), as few as fit and at least two; the most recent done set,
+// the current set and the sets to come keep their lines; "+N more" only when the fold alone is not enough.
+/** `n` set lines on set `current` (sets before it done); one-sided work alternates L and R, one line per side. */
+const many = (n: number, current: number, { sided = false, weight = (i: number) => 20 + i, reps = 5, allDone = false } = {}): Selection =>
+  selection({ sets: Array.from({ length: n }, (_, i) => kg(reps, weight(i), allDone || i < current, sided ? (i % 2 ? 'R' : 'L') : null)), current });
+const plates70 = { weight: () => 70 };
+
+test('1.1.4: no fold while the sets fit', () => {
+  for (let n = 1; n <= SET_LIST_LINES; n++) for (let c = 0; c < n; c++) {
+    const sel = many(n, c);
+    assert.deepEqual(setListLines(sel), sel.sets!.map((set, i) => setLine(set, 'reps', i === c)), `${n} sets on set ${c + 1}`);
   }
+  // 7 lines fill the list exactly; one-sided 3 sets are 6 lines.
+  assert.ok(!setListLines(many(7, 6)).some(line => / done$|more$/.test(line)));
+  assert.equal(setListLines(many(6, 4, { sided: true })).length, 6);
+});
+
+test("1.1.4: the brief's one-sided case, 4 sets on set 3 L (8 lines): 1L and 1R fold, 2L and 2R keep their lines", () => {
+  const sel = many(8, 4, { sided: true, weight: () => 20, reps: 10 });
+  assert.deepEqual(setListLines(sel), ['- 2 done', '- L 10 x 20kg', '- R 10 x 20kg', '/ L 10 x 20kg', 'o R 10 x 20kg', 'o L 10 x 20kg', 'o R 10 x 20kg']);
+  // In the panel: all 7 line slots, anchored bottom-left, with the last set to come on the bottom line.
+  const panels = workoutPanels(snapshot({ selection: { ...sel, setNumber: 3, setCount: 4, side: 'L' } }), NOW);
+  assertFits(panels);
+  assert.deepEqual(panels[2].split('\n'), setListLines(sel));
+});
+
+test('1.1.4: the brief\'s two-sided case, 9 sets on set 7: as few folded as fit ("- 3 done" in 7 lines)', () => {
+  const sel = many(9, 6, plates70);
+  assert.deepEqual(setListLines(sel), ['- 3 done', '- 5 x 70kg', '- 5 x 70kg', '- 5 x 70kg', '/ 5 x 70kg', 'o 5 x 70kg', 'o 5 x 70kg']);
+  // The brief's lines, "- 5 done" and four sets, are this rule with 5 lines of room (as in the private app with
+  // two status lines): with 7 lines of room the rule folds only the three it must.
+  assert.deepEqual(setListLines(sel, 5), ['- 5 done', '- 5 x 70kg', '/ 5 x 70kg', 'o 5 x 70kg', 'o 5 x 70kg']);
+  assert.deepEqual(setListLines(sel, 6), ['- 4 done', '- 5 x 70kg', '- 5 x 70kg', '/ 5 x 70kg', 'o 5 x 70kg', 'o 5 x 70kg']);
+});
+
+test('1.1.4: fold as few as fit; a fold takes at least two; the most recent done set keeps its line', () => {
+  // 8 sets on the last set: one line too many, so the two oldest fold (folding one would gain nothing).
+  assert.deepEqual(setListLines(many(8, 7)), ['- 2 done', '- 5 x 22kg', '- 5 x 23kg', '- 5 x 24kg', '- 5 x 25kg', '- 5 x 26kg', '/ 5 x 27kg']);
+  // Every set done, the last one selected: the most recent done set before it keeps its line too.
+  assert.deepEqual(setListLines(many(9, 8, { allDone: true })), ['- 3 done', '- 5 x 23kg', '- 5 x 24kg', '- 5 x 25kg', '- 5 x 26kg', '- 5 x 27kg', '- 5 x 28kg']);
+  // 8 sets on set 3: only set 1 may fold (set 2 is the most recent done), and one is not worth a fold line, so
+  // the end is cut instead.
+  assert.deepEqual(setListLines(many(8, 2)), ['- 5 x 20kg', '- 5 x 21kg', '/ 5 x 22kg', 'o 5 x 23kg', 'o 5 x 24kg', 'o 5 x 25kg', '+2 more']);
+  // 10 sets on set 1: nothing done, so the 1.1.1 cut at the end.
+  assert.deepEqual(setListLines(many(10, 0)), ['/ 5 x 20kg', 'o 5 x 21kg', 'o 5 x 22kg', 'o 5 x 23kg', 'o 5 x 24kg', 'o 5 x 25kg', '+4 more']);
+});
+
+test('1.1.4: fold and "+N more" together when the fold alone is not enough', () => {
+  // 20 sets on set 6: the four oldest fold; set 5 (the most recent done), set 6 and the next three, then the
+  // 11 furthest sets to come as "+11 more".
+  assert.deepEqual(setListLines(many(20, 5)), ['- 4 done', '- 5 x 24kg', '/ 5 x 25kg', 'o 5 x 26kg', 'o 5 x 27kg', 'o 5 x 28kg', '+11 more']);
+  // 10 sets on set 5: folding sets 1-3 leaves 8 lines, one too many.
+  assert.deepEqual(setListLines(many(10, 4)), ['- 3 done', '- 5 x 23kg', '/ 5 x 24kg', 'o 5 x 25kg', 'o 5 x 26kg', 'o 5 x 27kg', '+2 more']);
+});
+
+test('1.1.4: sets still to do before the current one stay; with no room for them, the 1.1.1 window', () => {
+  // Set 2 skipped on the phone: the three oldest DONE sets fold (1, 3, 4), and the fold line takes set 1's place.
+  const skipped = selection({ sets: Array.from({ length: 9 }, (_, i) => kg(5, 20 + i, i !== 1 && i < 7)), current: 7 });
+  assert.deepEqual(setListLines(skipped), ['- 3 done', 'o 5 x 21kg', '- 5 x 24kg', '- 5 x 25kg', '- 5 x 26kg', '/ 5 x 27kg', 'o 5 x 28kg']);
+  // The last of 10 sets selected with none done: the window holds it and the set before, then "+4 more".
+  const late = selection({ sets: Array.from({ length: 10 }, (_, i) => kg(5, 20 + i, false)), current: 9 });
+  assert.deepEqual(setListLines(late), ['o 5 x 24kg', 'o 5 x 25kg', 'o 5 x 26kg', 'o 5 x 27kg', 'o 5 x 28kg', '/ 5 x 29kg', '+4 more']);
+  // Tiny budgets still show the current set.
+  assert.deepEqual(setListLines(many(10, 5), 1), ['/ 5 x 25kg']);
+  assert.deepEqual(setListLines(many(10, 5), 2), ['/ 5 x 25kg', '+9 more']);
+});
+
+test('1.1.4: "- N done" and "+N more" fit the list column (x 8-144) in the G2 font, up to the 60-set cap', () => {
+  assert.ok(getTextWidth('- 12 done') <= SET_LINE_MAX, `"- 12 done" is ${getTextWidth('- 12 done')} px`);
+  for (let n = MIN_FOLD; n <= MAX_SETS; n++) {
+    assert.ok(getTextWidth(foldLine(n)) <= SET_LINE_MAX, `"${foldLine(n)}" is ${getTextWidth(foldLine(n))} px`);
+    assert.ok(getTextWidth(`+${n} more`) <= SET_LINE_MAX);
+  }
+  // A fold line survives fit() whole, and the list stays anchored to the bottom-left corner.
+  const panels = workoutPanels(snapshot({ selection: many(30, 20) }), NOW);
+  assertFits(panels);
+  assert.equal(panels[2].split('\n').length, SET_LIST_LINES);
+  assert.equal(panels[2].split('\n')[0], foldLine(19));
+});
+
+test('1.1.4: 1 to 30 sets (one-sided: 1 to 60 lines), every current set, 7 lines and the private app\'s 6 and 5', () => {
+  let folds = 0, cuts = 0, both = 0;
+  for (const sided of [false, true]) for (const budget of [SET_LIST_LINES, 6, 5]) for (let n = 1; n <= (sided ? 60 : 30); n++) {
+    for (let c = 0; c < n; c++) for (const allDone of c === n - 1 ? [false, true] : [false]) {
+      const sel = many(n, c, { sided, allDone });
+      const raw = sel.sets!.map((set, i) => setLine(set, 'reps', i === c));
+      const lines = setListLines(sel, budget);
+      const where = `${sided ? 'one-sided ' : ''}${n} lines on line ${c + 1}${allDone ? ', all done' : ''}, budget ${budget}: ${JSON.stringify(lines)}`;
+      assert.ok(lines.length <= budget, where);
+      if (n <= budget) { assert.deepEqual(lines, raw, where); continue; }
+      // Read the list back: at most one fold line, first; at most one "+N more", last; every other line one set.
+      const fold = /^- (\d+) done$/.exec(lines[0]);
+      const more = /^\+(\d+) more$/.exec(lines.at(-1)!);
+      const shown = lines.slice(fold ? 1 : 0, more ? -1 : undefined).map(line => raw.indexOf(line));
+      assert.ok(shown.every((i, k) => i >= 0 && (k === 0 || i > shown[k - 1])), `${where}: set lines in order`);
+      const folded = fold ? Number(fold[1]) : 0, cut = more ? Number(more[1]) : 0;
+      assert.equal(folded + shown.length + cut, n, `${where}: every set accounted for`);
+      assert.ok(shown.includes(c), `${where}: current set shown`);
+      if (c > 0) assert.ok(shown.includes(c - 1), `${where}: most recent done set kept`);
+      if (fold) {
+        assert.ok(folded >= MIN_FOLD, `${where}: a fold takes at least two`);
+        assert.equal(shown[0], folded, `${where}: the oldest sets fold`);
+        assert.ok(folded < c, `${where}: only done sets before the current one fold`);
+        folds++;
+      }
+      if (more) {
+        // Cut only what the largest fold cannot save, and only the furthest sets to come.
+        assert.equal(folded, c - 1 >= MIN_FOLD ? c - 1 : 0, `${where}: everything that may fold is folded first`);
+        assert.equal(shown.at(-1), n - cut - 1, `${where}: the furthest sets are cut`);
+        assert.ok(n - cut > c, `${where}: the current set is above the cut`);
+        cuts++;
+        if (fold) both++;
+      } else {
+        assert.equal(lines.length, budget, `${where}: as few folded as fit`);
+      }
+    }
+  }
+  assert.ok(folds > 1000 && cuts > 100 && both > 100, `cases: ${folds} folds, ${cuts} cuts, ${both} both`);
 });
 
 test('every realistic line fits the column left of the centre; the unit is dropped only when it must be', () => {
