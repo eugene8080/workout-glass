@@ -2,6 +2,43 @@
 
 Updated: 2026-12-10 (UTC).
 
+## v1.1.3: the timer at the top centre (opened 2026-12-10 UTC)
+
+From the developer's G2 test of 1.1.2: "the REST [Timer] and Hold [Timer] should be in the middle top. they are
+not obvious enough on the top right corner".
+
+### Done (2026-12-10)
+
+- [x] The running timer is at the top centre, each line centred on x 288: line 1 `REST 01:27` (or
+  `L HOLD 00:45`, `DONE` once it ends, as before), line 2 `End 12:36:18`. Box x 220-356, y 16-70, so both lines
+  are above the clear centre (y 72-216). The box is as wide as the widest line it can show, measured in the G2
+  font: `R HOLD 59:59` 121 px, `End 00:00:00` 118 px, `R HOLD 100:00` 133 px. Lines are centred with spaces
+  (no alignment flag in SDK 0.0.16), at most 2.5 px off; the simulator framebuffer shows the timer ink centred
+  at x 285.5-288.5. The timer container still captures the gestures.
+- [x] Top right (x 356-568): the gym clock moved up to line 1 (`Gym 12:34`; `WORKOUT GLASS` before the gym
+  starts), and the workout name is on line 2 (`Rest day` on a rest day), right-aligned. Chosen: both lines
+  always, timer or not, so nothing in that corner jumps when a rest starts or ends. The gym clock's own line
+  under the timer (x 432-568, y 72-99) is gone.
+- [x] Top left (x 8-220): the exercise and "Set 3/4". The collision rule: a line is cut with "..." to fit the box,
+  which ends at the timer's left edge; the widest timer line starts at x 227, so there is always a gap. Tested
+  with long names in the G2 font, and in the simulator with "Single-leg Romanian deadlift with a pause" (cut
+  to "Single-leg Romanian d...", the two pixel columns at the timer's edge dark).
+- [x] No timer running: the top centre is empty, so it lights up only when something counts, and a glance tells
+  "resting" from "go" (the hint at the bottom says what to do). The one exception: `GYM DONE` once the gym is
+  finished, where the eye now looks for the state; the gym clock stops at the finish, top right.
+- [x] A second timer (the other side) stays bottom right, as before.
+- [x] Checks: `npm run build`; `npm test` (55, new: timer centring for every countdown and end time, the top
+  row's boxes, the collision rule with long names, top centre empty / GYM DONE); `npm run test:phone` (390 px
+  light and dark through the approved proxy, exit IP matched); `npm run test:simulator` (every frame: right
+  8 px and clear centre unlit, timer ink centred on x 288 or nothing lit in the top centre); `npm run
+  test:glasses-harness` (the long-name check); `npm run pack`: `.local/workout-glass-1.1.3.ehpk`,
+  2,173,016 bytes, SHA-256 `0c505adeb5a0195b5ca9ce85f5d70de469e732a7afbf2238d0277f69786bd72e`.
+
+### Open
+
+- [ ] Upload 1.1.3 to the beta channel. Waits on: the developer's OK, then the coordinator. Not done here.
+- [ ] Test 1.1.3 on G2: the timer at the top centre during a rest and a hold. Waits on: the developer.
+
 ## v1.1.2: hold only (opened 2026-12-10 UTC)
 
 From the developer's G2 test of 1.1.1 (phone locked, glasses only, and the root double-press exit dialog both
@@ -72,8 +109,9 @@ accidental presses." He chose "hold only".
 - [x] 2026-12-10 19:41 UTC: beta 1.1.2 on Even Hub (the developer asked for the change while testing 1.1.1).
   Readback: build id 195046, version 1.1.2, 2,172,886 bytes, channel beta, status Private; 1.1.1 (194911)
   has no channel now. The SHA-256 matched `72b440d4…cf876bc6` immediately before the upload.
-- [ ] Test 1.1.2 on G2: does a long press register reliably at the firmware's threshold; is brightness 3 vs
-  4 visible on the glasses (the marks are the second cue); a long press from the R1 ring, if one is to hand.
+- [x] 2026-12-10: the developer tested 1.1.2 on G2. His feedback was the timer position (1.1.3 above).
+- [ ] Still open from 1.1.2 (nothing reported yet): does a long press register reliably at the firmware's
+  threshold; is brightness 3 vs 4 visible on the glasses; a long press from the R1 ring, if one is to hand.
   Waits on: the developer.
 
 ## v1.1.1: every set of the exercise on the glasses (opened 2026-12-10 UTC)
@@ -191,7 +229,7 @@ From the developer's G2 test of 1.1.0: "on the G2, you cannot see your previous 
   - Readback: build id 194867, version 1.1.0, 2,171,232 bytes, channel beta, status Private. The 1.0.0 build
     (194514) has no channel now.
   - The package's SHA-256 matched `62d56173…ef43512` immediately before the upload.
-- [ ] Submit in the Dev Portal: Store listing → Publish to hub → build 1.1.2 once tested (the newest tested beta) → Add to submission → track
+- [ ] Submit in the Dev Portal: Store listing → Publish to hub → build 1.1.3 once tested (the newest tested beta) → Add to submission → track
   Routines; text from `store/listing.md`, screenshots from `store/screenshots/`. Then press Publish to Even Hub
   after approval, before 2026-12-20 16:00 UTC. The contest needs only this entry, not the source code. Waits
   on: the developer, after the G2 test.

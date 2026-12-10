@@ -5,7 +5,9 @@ import {
   CreateStartUpPageContainer, RebuildPageContainer, TextContainerProperty, TextContainerUpgrade, type EvenAppBridge,
 } from '@evenrealities/even_hub_sdk';
 import type { NativeTransport } from './writer.ts';
-import { assertWorkoutLayout, HINT_BRIGHTNESS, HINT_PANEL, rightAlignedNativeText, RIGHT_ALIGNED, WORKOUT_CORNERS } from './layout.ts';
+import {
+  assertWorkoutLayout, centredNativeText, CENTRED, HINT_BRIGHTNESS, HINT_PANEL, rightAlignedNativeText, RIGHT_ALIGNED, WORKOUT_CORNERS,
+} from './layout.ts';
 
 export type Panel = {
   containerID: number; containerName: string; content: string; xPosition: number; yPosition: number;
@@ -15,8 +17,8 @@ export type Panel = {
 };
 
 /**
- * One text container per panel (six since 1.1.2). The top-right one captures input (one capture container per
- * page, as the SDK requires). `content` is an encoded Frame (panels.ts encodeFrame).
+ * One text container per panel (six since 1.1.2). The timer's, at the top centre since 1.1.3, captures input
+ * (one capture container per page, as the SDK requires). `content` is an encoded Frame (panels.ts encodeFrame).
  */
 export function panels(content: string): Panel[] {
   const frame: unknown = JSON.parse(content);
@@ -29,8 +31,9 @@ export function panels(content: string): Panel[] {
     const rect = WORKOUT_CORNERS[i];
     const panel: Panel = { containerID: i ? 6 + i : 2, containerName: i ? `wg-corner-${i}` : 'wg-timer',
       xPosition: rect.x, yPosition: rect.y, width: rect.width, height: rect.height, paddingLength: 0,
-      // The right-hand panels are right-aligned against the 8 px right inset.
-      isEventCapture: i ? 0 : 1, content: RIGHT_ALIGNED.includes(i) ? rightAlignedNativeText(line, rect.width) : line };
+      // The right-hand panels are right-aligned against the 8 px right inset; the timer is centred on x 288.
+      isEventCapture: i ? 0 : 1,
+      content: RIGHT_ALIGNED.includes(i) ? rightAlignedNativeText(line, rect.width) : CENTRED.includes(i) ? centredNativeText(line, rect.width) : line };
     // The hint is drawn one step dimmer, and at full brightness while it flashes after a single press.
     if (i === HINT_PANEL) panel.textColor = flash ? HINT_BRIGHTNESS.flash : HINT_BRIGHTNESS.rest;
     return panel;

@@ -1,6 +1,6 @@
 # Workout Glass: Even Hub store listing
 
-Updated: 2026-12-10 (UTC), version 1.1.2. Copy each block into the Dev Portal field it names. All screenshots
+Updated: 2026-12-10 (UTC), version 1.1.3. Copy each block into the Dev Portal field it names. All screenshots
 and examples use invented data.
 
 ## Name
@@ -15,11 +15,12 @@ Your gym week on your glasses, set by set
 
 ## Description (2,000 characters or fewer)
 
-The same text without hard line wraps is in `store/description.txt` (1,977 characters with LF line ends, 1,995
+The same text without hard line wraps is in `store/description.txt` (1,971 characters with LF line ends, 1,989
 with CRLF), for `--description-file`. Summary of what it says:
 
-- Glasses: the exercise and set, every set of the exercise down the left side, the rest timer and gym clock
-  top right, the next exercise bottom right, and at the bottom centre what a hold does now;
+- Glasses: the rest or hold timer at the top centre, the exercise and set top left, the gym clock and
+  workout top right, every set of the exercise down the left side, the next exercise bottom right, and at
+  the bottom centre what a hold does now;
   hold (long press) = act, so a bump never logs a set: "[hold] done" = set done and rest timer, "[hold] skip
   rest", "[hold] start" = a timed hold's countdown that ticks the set; a single press only lights the hint
   up; swipe = previous or next exercise; on a rest day swipe through saved workouts and hold to do one
@@ -48,6 +49,11 @@ saved at once.
 right one. Every session is kept, the next time an exercise comes up its sets start from last time's weight
 and reps, and the Progress page shows each lift's trend, body weight and left-vs-right balance, week after
 week.
+
+## Release notes, version 1.1.3 (en)
+
+The rest and hold timers moved to the top centre of the glasses, where they are easier to see. The gym clock
+and the workout name are top right; a long exercise name is cut short before the timer.
 
 ## Release notes, version 1.1.2 (en)
 
@@ -98,11 +104,11 @@ Each one shows, at the bottom centre, what a long press does at that moment.
 
 1. `store/screenshots/01-pick.png`: rest day, pick a saved workout ("[hold] use workout").
 2. `store/screenshots/02-set.png`: the first set with its reps and weight ("[hold] done").
-3. `store/screenshots/03-rest.png`: rest timer and gym clock; the set list on set 3 of 4 (two done, one current, one to come); "[hold] skip rest".
+3. `store/screenshots/03-rest.png`: the rest timer and its end time at the top centre, the gym clock top right; the set list on set 3 of 4 (two done, one current, one to come); "[hold] skip rest".
 4. `store/screenshots/04-next-exercise.png`: the next exercise, a timed hold ("[hold] start").
-5. `store/screenshots/05-hold.png`: a timed hold counting down (left side; "[hold] done" ends it early).
+5. `store/screenshots/05-hold.png`: a timed hold counting down at the top centre (left side; "[hold] done" ends it early).
 6. `store/screenshots/06-all-done.png`: every set done ("[hold] finish gym").
-7. `store/screenshots/07-gym-done.png`: gym finished (no hint: nothing left to do).
+7. `store/screenshots/07-gym-done.png`: gym finished: "GYM DONE" at the top centre, no hint (nothing left to do).
 
 ## Phone screenshots (390 px, synthetic data)
 

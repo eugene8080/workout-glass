@@ -1,7 +1,10 @@
-// What the glasses show: the corner panels of Workout Glass 0.2.1, with the 1.1.1 set list and the 1.1.2 hint.
-//   top left     the exercise and "Set 2/3 L"
-//   top right    the first running timer ("REST 01:23" and its end time), else the app or gym state
-//   gym line     the gym clock, right under the timer (1.1.1: it was the second line of the bottom-left corner)
+// What the glasses show: the corner panels of Workout Glass 0.2.1, with the 1.1.1 set list, the 1.1.2 hint and
+// the 1.1.3 top-centre timer.
+//   top centre   the first running timer ("REST 01:23" and its end time), centred on x 288 (1.1.3: it was top
+//                right); empty while no timer runs, "GYM DONE" once the gym is finished
+//   top left     the exercise and "Set 2/3 L", cut with an ellipsis before the timer
+//   top right    the gym clock ("Gym 12:34", or "WORKOUT GLASS" before the gym starts) and the workout name
+//                (1.1.3: the gym clock moved up from its own line under the timer)
 //   set list     bottom left, growing upward: every set of the exercise, one line per set (1.1.1)
 //   bottom right a second timer (left and right sides rest independently), else the next exercise
 //   hint         bottom centre: what a long press does now ("[hold] done"); empty when it does nothing (1.1.2)
@@ -158,22 +161,25 @@ export function workoutPanels(snapshot: Snapshot, now: number, extra: Extra = {}
   const gym = snapshot.gym;
   const finished = gym !== null && gym.finishedAt !== null;
   const elapsed = gym ? duration(Math.floor(Math.max(0, (gym.finishedAt ?? now) - gym.startedAt) / 1000)) : '--:--';
-  const gymLine = gym ? `Gym ${elapsed}` : '';
+  // Top right, line 1: the gym clock, or the app's name before the gym starts.
+  const gymLine = gym ? `Gym ${elapsed}` : 'WORKOUT GLASS';
   const hint = hintLine(extra.hint ? HINT[extra.hint] : '', !!extra.flash);
   if (extra.pick) {
     const p = extra.pick;
-    return fit(['WORKOUT GLASS\nRest day', `${p.name}\n${p.exercises} exercise${p.exercises === 1 ? '' : 's'}`,
-      '', `Swipe: change\n${p.position} of ${p.total}`, gymLine, hint]);
+    return fit(['', `${p.name}\n${p.exercises} exercise${p.exercises === 1 ? '' : 's'}`,
+      '', `Swipe: change\n${p.position} of ${p.total}`, `${gymLine}\nRest day`, hint]);
   }
   const s = snapshot.selection;
-  if (!s || extra.empty) return fit(['WORKOUT GLASS\nRest day', 'No workouts saved\nAdd one on the phone', '', '', gymLine, hint]);
+  if (!s || extra.empty) return fit(['', 'No workouts saved\nAdd one on the phone', '', '', `${gymLine}\nRest day`, hint]);
   // As in 0.2.1, an ended timer stays on screen as DONE (the cue to start the next set) until the next set.
   const timers = snapshot.timers.map(timer => ({ timer, phase: timerPhase(timer, now) }));
   const first = timers[0];
+  // The top centre shows only what is counting, so a glance tells "resting" from "go". With no timer it is
+  // empty, except once the gym is finished: "GYM DONE" confirms the finish where the eye now looks.
   const primary = first
     ? [`${first.timer.key === 'both' ? '' : first.timer.key + ' '}${first.phase.phase}${first.phase.phase === 'DONE' ? '' : ' ' + left(first.phase.until!, now)}`,
       `End ${clock(first.phase.until!)}`].join('\n')
-    : `${finished ? 'GYM DONE' : 'WORKOUT GLASS'}\n${s.workout}`;
+    : finished ? 'GYM DONE' : '';
   const exercise = `${s.name}\n${s.completed ? 'Done' : 'Set'} ${s.setNumber}/${s.setCount}${s.side ? ' ' + s.side : ''}`;
   // The set list; a snapshot saved before 1.1.1 has no sets, so it shows the selected set's values as 1.1.0 did.
   let list = setListLines(s);
@@ -186,7 +192,7 @@ export function workoutPanels(snapshot: Snapshot, now: number, extra: Extra = {}
   // 1.1.2: what a long press does is on the hint line, so these lines no longer say "Press: ...".
   const secondary = others.length ? others.join('\n')
     : extra.allDone ? 'All sets done' : s.next ? `Next\n${s.next}` : s.completed ? 'Last exercise' : '';
-  return fit([primary, exercise, bottomAligned(list), secondary, gymLine, hint]);
+  return fit([primary, exercise, bottomAligned(list), secondary, `${gymLine}\n${s.workout}`, hint]);
 }
 
 /** What the loop hands the display writer: the panel texts, and whether the hint flashes (drawn brighter). */

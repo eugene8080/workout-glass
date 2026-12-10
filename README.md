@@ -3,7 +3,7 @@
 A gym logbook for your week that runs your workout on Even Realities G2 glasses, set by set, with rest timers,
 while your phone stays in your pocket. Everything is stored on your phone. There is no account and no server.
 
-Status: version 1.1.2, built for Even Hub. Not medical advice.
+Status: version 1.1.3, built for Even Hub. Not medical advice.
 
 | Set | Rest | Timed hold |
 | --- | --- | --- |
@@ -14,8 +14,10 @@ Glass 0.2.1. It replaces 1.0.0, which was built from scratch; see `TODOS.md`.
 
 ## On the glasses
 
-The panels keep the middle of your view clear. Top left: the exercise and set ("Set 2/3 L"). Top right: the
-rest or hold timer with its end time, and the gym clock on the line under it. Down the left side: every set of
+The panels keep the middle of your view clear. Top centre: the running rest or hold timer with its end time
+(`REST 01:27`, `End 12:36:18`), centred where you look first; empty while nothing counts, `GYM DONE` at the end.
+Top left: the exercise and set ("Set 2/3 L"); a long name is cut with "..." before the timer. Top right: the gym
+clock and the workout's name. Down the left side: every set of
 the exercise, one line per set, `-` done, `/` current, `o` to come (`- 5 x 60kg`, `/ L 10 x 20kg`, `o 30 s`).
 Bottom right: the next exercise, or the other side's timer. Bottom centre: what a long press does now
 (`[hold] done`), on the same line as the corners' last lines; it is blank when a long press would do nothing.
@@ -61,7 +63,7 @@ npm run build           # type check and Vite build into dist/
 npm test                # unit tests: storage, glasses loop, input, layout, writer, parser
 npm run test:phone      # phone page at 390 px, light and dark (Playwright, Microsoft Edge)
 npm run test:simulator  # a whole workout from the glasses in the Even Hub simulator; store screenshots
-npm run pack            # .local/workout-glass-1.1.2.ehpk
+npm run pack            # .local/workout-glass-1.1.3.ehpk
 ```
 
 `npm run dev` serves the app at `http://127.0.0.1:5190/`. Add `?browser=1` to use the phone page in a normal

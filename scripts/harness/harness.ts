@@ -4,7 +4,8 @@
 // `npm run build` and `npm run pack` do not include it.
 //
 // The long-press and swipe rules here mirror the app's (see README, "Glasses gestures"); rests are 5 s and
-// holds 4 s so a simulator run takes seconds. All names and numbers are invented.
+// holds 4 s so a simulator run takes seconds. All names and numbers are invented. The first exercise has a long
+// name, so the run can check that it is cut before the top-centre timer (1.1.3).
 import { waitForEvenAppBridge } from '@evenrealities/even_hub_sdk';
 import { GlassLoop, exitWithDialog, type GlassSource } from '../../src/glass/loop.ts';
 import { NativeWriter } from '../../src/glass/writer.ts';
@@ -21,7 +22,7 @@ type Exercise = { id: string; name: string; kind: Kind; reps: number | null; sec
 const sided = (n: number): WorkSet[] => Array.from({ length: n * 2 }, (_, i) => ({ side: i % 2 ? 'R' : 'L', done: false }));
 const plain = (n: number): WorkSet[] => Array.from({ length: n }, () => ({ side: null, done: false }));
 const exercises: Exercise[] = [
-  { id: 'goblet-squat', name: 'Goblet squat', kind: 'reps', reps: 10, seconds: null, weight: 16, sets: plain(2) },
+  { id: 'goblet-squat', name: 'Single-leg Romanian deadlift with a pause', kind: 'reps', reps: 10, seconds: null, weight: 16, sets: plain(2) },
   { id: 'side-plank', name: 'Side plank', kind: 'hold', reps: null, seconds: HOLD_S, weight: null, sets: sided(1) },
   { id: 'split-squat', name: 'Bulgarian split squat', kind: 'reps', reps: 8, seconds: null, weight: 10, sets: sided(1) },
 ];

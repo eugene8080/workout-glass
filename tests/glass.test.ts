@@ -1,12 +1,13 @@
 // Glasses layout, panel text and native containers (src/glass/layout.ts, panels.ts, native.ts).
-// Layout tests adapted from Workout Glass 0.2.1 (g2/tests/layout.test.ts); set list tests added in 1.1.1, hint tests in 1.1.2.
+// Layout tests adapted from Workout Glass 0.2.1 (g2/tests/layout.test.ts); set list tests added in 1.1.1, hint tests in 1.1.2,
+// top-centre timer and top-row collision tests in 1.1.3.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getTextWidth, measureTextWrap } from '@evenrealities/pretext';
 import {
-  BOTTOM_RIGHT, CENTRAL_EXCLUSION, DISPLAY, GYM_LINE, HINT_BRIGHTNESS, HINT_LINE, HINT_PANEL, LINE_HEIGHT, SET_LIST, SET_LIST_LINES, TIMER_CORNER,
-  TIMER_RIGHT_INSET, TOP_LEFT, WORKOUT_CORNERS,
-  assertClearCenter, assertWorkoutLayout, intersects, rightAlignedNativeText,
+  BOTTOM_RIGHT, CENTRAL_EXCLUSION, CENTRED, DISPLAY, HINT_BRIGHTNESS, HINT_LINE, HINT_PANEL, LINE_HEIGHT, RIGHT_ALIGNED, SET_LIST, SET_LIST_LINES,
+  TIMER_BOX, TIMER_PANEL, TIMER_RIGHT_INSET, TOP_LEFT, TOP_RIGHT, TOP_RIGHT_PANEL, WORKOUT_CORNERS,
+  assertClearCenter, assertWorkoutLayout, centredNativeText, intersects, rightAlignedNativeText,
 } from '../src/glass/layout.ts';
 import {
   FLASH_MARK, HINT, SET_LINE_MAX, duration, encodeFrame, hintLine, setLine, setListLines, workoutPanels, type GlassSet, type HintAction, type Selection, type Snapshot,
@@ -43,17 +44,35 @@ function assertFits(panels: string[]): void {
   });
 }
 
-test('all countdowns, DONE and clock digits fit the timer corner inside the right inset', () => {
-  const lines = ['REST DONE', 'WORKOUT GLASS', 'GYM DONE', 'L REST 01:30', 'R HOLD 00:45'];
-  for (let seconds = 1; seconds <= 1800; seconds += 7) lines.push(`REST ${duration(seconds)}`);
+test('1.1.3: every countdown, DONE and end time fits the top-centre timer and is centred on x 288', () => {
+  const lines = ['DONE', 'L DONE', 'R DONE', 'GYM DONE', 'L REST 01:30', 'R HOLD 00:45', 'R HOLD 59:59', 'R HOLD 100:00'];
+  for (let seconds = 1; seconds <= 3600; seconds += 7) for (const prefix of ['REST', 'L REST', 'R REST', 'HOLD', 'L HOLD', 'R HOLD']) lines.push(`${prefix} ${duration(seconds)}`);
   for (let hour = 0; hour < 24; hour++) for (const minute of ['00', '37', '59']) lines.push(`End ${String(hour).padStart(2, '0')}:${minute}:59`);
+  const centre = DISPLAY.width / 2;
   for (const line of lines) {
-    const padded = rightAlignedNativeText(line);
+    const padded = centredNativeText(line);
     assert.equal(padded.trimStart(), line);
-    const slack = TIMER_CORNER.width - getTextWidth(padded);
+    assert.ok(getTextWidth(padded) <= TIMER_BOX.width, `${line} runs past the timer box`);
+    // Measured in the G2 font: the middle of the line is within half a space (2.5 px) of x 288.
+    const left = TIMER_BOX.x + getTextWidth(padded) - getTextWidth(line);
+    const mid = left + getTextWidth(line) / 2;
+    assert.ok(Math.abs(mid - centre) <= getTextWidth(' ') / 2, `${line}: centred at ${mid}`);
+  }
+  assert.deepEqual(TIMER_BOX, { x: 220, y: 16, width: 136, height: 54 });
+  assert.equal(TIMER_BOX.x + TIMER_BOX.width / 2, centre, 'the box is centred on x 288');
+  assert.ok(TIMER_BOX.y + TIMER_BOX.height < CENTRAL_EXCLUSION.y, 'both lines above the clear centre (y < 72)');
+  assert.equal(WORKOUT_CORNERS[TIMER_PANEL], TIMER_BOX);
+  assert.deepEqual(CENTRED, [TIMER_PANEL]);
+  assert.equal(centredNativeText('REST 01:27\n'), `${centredNativeText('REST 01:27')}\n`, 'an empty line stays empty');
+  assert.throws(() => centredNativeText('W'.repeat(20)), /exceeds its box/);
+  // The right-aligned panels: the gym clock and workout name top right, the bottom-right corner.
+  assert.deepEqual(RIGHT_ALIGNED, [3, TOP_RIGHT_PANEL]);
+  for (const line of ['Gym 12:34', 'Gym 100:00', 'WORKOUT GLASS', 'Full body B', 'Rest day']) {
+    const padded = rightAlignedNativeText(line, TOP_RIGHT.width);
+    const slack = TOP_RIGHT.width - getTextWidth(padded);
     assert.ok(slack >= 0 && slack < getTextWidth(' '), `${line}: slack ${slack}`);
   }
-  assert.equal(TIMER_CORNER.x + TIMER_CORNER.width, DISPLAY.width - TIMER_RIGHT_INSET);
+  assert.equal(TOP_RIGHT.x + TOP_RIGHT.width, DISPLAY.width - TIMER_RIGHT_INSET);
   assert.throws(() => rightAlignedNativeText('W'.repeat(40)), /exceeds corner/);
 });
 
@@ -69,8 +88,12 @@ test('every panel keeps the centre clear, nothing reaches the right 8 px, and pa
   assert.deepEqual(SET_LIST, { x: 8, y: 83, width: 136, height: SET_LIST_LINES * LINE_HEIGHT });
   assert.ok(SET_LIST.y >= TOP_LEFT.y + TOP_LEFT.height, 'below the top-left lines');
   assert.equal(SET_LIST.x + SET_LIST.width, CENTRAL_EXCLUSION.x, 'left of the centre');
-  // The gym clock: one line right under the timer, right of the centre.
-  assert.deepEqual(GYM_LINE, { x: 432, y: 72, width: 136, height: 27 });
+  // 1.1.3: the top row is top left | timer (top centre) | top right, side by side, all above the clear centre.
+  assert.deepEqual(TOP_LEFT, { x: 8, y: 16, width: 212, height: 54 });
+  assert.deepEqual(TOP_RIGHT, { x: 356, y: 16, width: 212, height: 54 });
+  assert.equal(TOP_LEFT.x + TOP_LEFT.width, TIMER_BOX.x, 'top left ends where the timer starts');
+  assert.equal(TOP_RIGHT.x, TIMER_BOX.x + TIMER_BOX.width, 'top right starts where the timer ends');
+  for (const rect of [TOP_LEFT, TIMER_BOX, TOP_RIGHT]) assert.ok(rect.y + rect.height <= CENTRAL_EXCLUSION.y);
   // 1.1.2, the hint: bottom centre, one line on the corners' bottom line, between the set list and the
   // bottom-right corner, below the clear centre.
   assert.deepEqual(HINT_LINE, { x: 144, y: 245, width: 240, height: 27 });
@@ -96,7 +119,8 @@ test("the developer's example: done sets '-', the current set '/', sets to come 
   assert.deepEqual(panels[2].split('\n'), ['', '', '', '- 5 x 60kg', '- 5 x 65kg', '/ 5 x 70kg', 'o 5 x 80kg']);
   assert.equal(SET_LIST.y + SET_LIST.height, BOTTOM_RIGHT.y + BOTTOM_RIGHT.height, 'same bottom line as the bottom-right corner');
   assert.equal(panels[1], 'Back squat\nSet 3/4');
-  assert.equal(panels[4], 'Gym 12:34', 'the gym clock is on its own line under the timer');
+  assert.equal(panels[TOP_RIGHT_PANEL], 'Gym 12:34\nFull body B', 'top right: the gym clock on line 1, the workout on line 2');
+  assert.equal(panels[TIMER_PANEL], '', 'no timer: the top centre is empty');
 });
 
 test('done sets show what was logged; the current and later sets show the target or prefill', () => {
@@ -116,7 +140,7 @@ test('during a rest the set just ticked is done and the next set is current', ()
   assertFits(panels);
   assert.match(panels[0], /^REST 01:30\nEnd /);
   assert.deepEqual(listOf(panels), ['- 5 x 60kg', '/ 5 x 65kg', 'o 5 x 65kg']);
-  assert.equal(panels[4], 'Gym 12:34', 'the gym clock stays visible during the rest');
+  assert.equal(panels[TOP_RIGHT_PANEL], 'Gym 12:34\nFull body B', 'the gym clock and workout stay visible during the rest');
 });
 
 test('one-sided work: one line per side-set in the order done, with L or R after the marker', () => {
@@ -180,7 +204,9 @@ test('every realistic line fits the column left of the centre; the unit is dropp
 test('rest day pick, no workouts, all sets done, a 1.1.0 snapshot without sets', () => {
   const pick = workoutPanels(snapshot({ selection: null }), NOW, { pick: { name: 'Short session', exercises: 4, position: 2, total: 3 } });
   assertFits(pick);
-  assert.deepEqual(pick.map(p => p.split('\n').filter(Boolean)[0]), ['WORKOUT GLASS', 'Short session', undefined, 'Swipe: change', 'Gym 12:34', undefined]);
+  assert.deepEqual(pick.map(p => p.split('\n').filter(Boolean)[0]), [undefined, 'Short session', undefined, 'Swipe: change', 'Gym 12:34', undefined]);
+  assert.equal(pick[TOP_RIGHT_PANEL], 'Gym 12:34\nRest day');
+  assert.equal(workoutPanels(snapshot({ selection: null, gym: null }), NOW, { empty: true })[TOP_RIGHT_PANEL], 'WORKOUT GLASS\nRest day');
   const picking = workoutPanels(snapshot({ selection: null }), NOW, { pick: { name: 'Short session', exercises: 4, position: 2, total: 3 }, hint: 'use' });
   assert.equal(picking[HINT_PANEL].trim(), '[hold] use workout');
   assertFits(workoutPanels(snapshot({ selection: null, gym: null }), NOW, { empty: true }));
@@ -212,7 +238,16 @@ test('native containers: six text panels, one input-capture container, right pan
     assert.ok(c.xPosition + c.width <= DISPLAY.width - TIMER_RIGHT_INSET);
     assert.ok(new TextEncoder().encode(c.content).length < 900, 'text updates stay below the native byte limit');
   }
-  assert.ok(GYM_LINE.width - getTextWidth(containers[4].content) < getTextWidth(' '), 'gym clock right-aligned');
+  for (const line of containers[TOP_RIGHT_PANEL].content.split('\n')) assert.ok(TOP_RIGHT.width - getTextWidth(line) < getTextWidth(' '), `"${line}" right-aligned`);
+  // The timer is centred: both lines' middles within half a space of x 288.
+  const timer = nativePanels(encodeFrame({ panels: workoutPanels(snapshot({ timers: [{ key: 'L', exerciseId: 'back-squat', name: 'Back squat',
+    setNumber: 1, holdUntil: null, restUntil: NOW + 87_000 }] }), NOW), flash: false }))[TIMER_PANEL];
+  assert.equal(timer.content.trim().split('\n').map(l => l.trim()).join('|'), `L REST 01:27|End ${new Date(NOW + 87_000).toLocaleTimeString('en-GB', { hour12: false })}`);
+  for (const line of timer.content.split('\n')) {
+    const mid = TIMER_BOX.x + getTextWidth(line) - getTextWidth(line.trim()) / 2;
+    assert.ok(Math.abs(mid - DISPLAY.width / 2) <= getTextWidth(' ') / 2, `"${line.trim()}" centred at ${mid}`);
+  }
+  assert.equal(timer.isEventCapture, 1, 'the timer container still captures gestures');
   assert.throws(() => nativePanels('["one"]'), /Invalid native panels/);
   assert.throws(() => nativePanels(JSON.stringify(workoutPanels(snapshot(), NOW))), /Invalid native panels/, 'a bare array has no flash flag');
 });
@@ -255,4 +290,47 @@ test('the hint is centred at the bottom in the G2 font, and a flash marks it wit
     assert.ok(left(flash) - getTextWidth(FLASH_MARK.before) >= HINT_LINE.x);
     assert.ok(flashRight <= BOTTOM_RIGHT.x);
   }
+});
+test('1.1.3 collision rule: long exercise and workout names are cut with an ellipsis before the timer', () => {
+  const names = ['Single-leg Romanian deadlift with a long pause', 'Bulgarian split squat, rear foot elevated', 'Copenhagen side plank',
+    'Bulgarian split squat', 'Back squat', 'W'.repeat(40), 'Dumbbell bench press on the incline bench at 30 degrees'];
+  const running = [{ key: 'R' as const, exerciseId: 'x', name: 'x', setNumber: 1, holdUntil: NOW + 3_599_000, restUntil: null }];
+  for (const name of names) for (const timers of [[], running]) {
+    const sel = selection({ name, workout: name, side: 'R', setNumber: 12, setCount: 12, completed: true });
+    const panels = workoutPanels(snapshot({ selection: sel, timers }), NOW);
+    assertFits(panels);
+    const [first, second] = panels[1].split('\n');
+    // Measured in the G2 font: the top-left text ends before the timer's left edge, with a pixel to spare.
+    for (const line of [first, second]) assert.ok(TOP_LEFT.x + getTextWidth(line) < TIMER_BOX.x, `"${line}" reaches the timer`);
+    if (getTextWidth(name) > TOP_LEFT.width - 1) {
+      assert.ok(first.endsWith('...'), `"${first}" is cut with an ellipsis`);
+      assert.ok(name.startsWith(first.slice(0, -3)), 'the cut keeps the start of the name');
+    } else assert.equal(first, name, 'a name that fits is not cut');
+    assert.equal(second, 'Done 12/12 R');
+    // The workout name top right starts after the timer's right edge.
+    const workout = panels[TOP_RIGHT_PANEL].split('\n')[1];
+    assert.ok(DISPLAY.width - TIMER_RIGHT_INSET - getTextWidth(workout) >= TIMER_BOX.x + TIMER_BOX.width, `"${workout}" reaches the timer`);
+    // And the timer itself stays inside its box.
+    for (const line of panels[TIMER_PANEL].split('\n')) assert.ok(getTextWidth(line) <= TIMER_BOX.width - 1);
+  }
+  // The longest timer line that can occur still leaves the top-left text room on its left.
+  const widest = Math.max(...['R HOLD 59:59', 'End 00:00:00', 'GYM DONE'].map(getTextWidth));
+  assert.ok(DISPLAY.width / 2 - widest / 2 > TOP_LEFT.x + TOP_LEFT.width - 1);
+});
+
+test('1.1.3: the top centre shows only a running timer, or GYM DONE at the end', () => {
+  const rest = { key: 'both' as const, exerciseId: 'back-squat', name: 'Back squat', setNumber: 1, holdUntil: null, restUntil: NOW + 87_000 };
+  assert.match(workoutPanels(snapshot({ timers: [rest] }), NOW)[TIMER_PANEL], /^REST 01:27\nEnd \d\d:\d\d:\d\d$/);
+  assert.match(workoutPanels(snapshot({ timers: [{ ...rest, key: 'L', holdUntil: NOW + 45_000, restUntil: null }] }), NOW)[TIMER_PANEL], /^L HOLD 00:45\nEnd /);
+  assert.match(workoutPanels(snapshot({ timers: [{ ...rest, restUntil: NOW - 1000 }] }), NOW)[TIMER_PANEL], /^DONE\nEnd /, 'an ended rest stays as DONE (as in 1.1.1)');
+  assert.equal(workoutPanels(snapshot(), NOW)[TIMER_PANEL], '');
+  assert.equal(workoutPanels(snapshot({ gym: null }), NOW)[TIMER_PANEL], '');
+  assert.equal(workoutPanels(snapshot({ gym: null }), NOW)[TOP_RIGHT_PANEL], 'WORKOUT GLASS\nFull body B', 'before the gym starts');
+  const finished = workoutPanels(snapshot({ gym: { startedAt: NOW - 754_000, finishedAt: NOW - 1000 } }), NOW + 60_000);
+  assert.equal(finished[TIMER_PANEL], 'GYM DONE');
+  assert.equal(finished[TOP_RIGHT_PANEL], 'Gym 12:33\nFull body B', 'the gym clock stops at the finish');
+  // A second timer (the other side) stays bottom right.
+  const both = workoutPanels(snapshot({ timers: [{ ...rest, key: 'L' }, { ...rest, key: 'R', restUntil: NOW + 30_000 }] }), NOW);
+  assert.match(both[TIMER_PANEL], /^L REST 01:27/);
+  assert.equal(both[3], 'R REST 00:30');
 });

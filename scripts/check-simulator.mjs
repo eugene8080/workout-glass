@@ -7,7 +7,8 @@
 // on a finished exercise = next exercise; at the end = finish the gym. A single press logs nothing: it only
 // flashes the hint at the bottom centre, brighter, with the words on the same pixels. Swipe = other exercise;
 // double press = shutDownPageContainer(1). The hint text is checked before every long press.
-// Every screenshot is checked for nothing lit in the right 8 px and in the central exclusion zone, and is
+// Every screenshot is checked for nothing lit in the right 8 px and in the central exclusion zone, and (1.1.3)
+// for a timer centred on x 288 at the top, or nothing at all lit there when no timer is shown. Each is
 // saved to store/screenshots/ for the store listing.
 // Usage: npm run test:simulator
 import { build } from 'vite';
@@ -17,7 +18,7 @@ import assert from 'node:assert/strict';
 import { demoData } from './demo-data.mjs';
 import { getTextWidth } from '@evenrealities/pretext';
 import { framebuffer, ink, input, local, longPress, startSimulator, timerCornerBits, until, wait } from './simulator.mjs';
-import { HINT_BRIGHTNESS, HINT_LINE, HINT_PANEL } from '../src/glass/layout.ts';
+import { HINT_BRIGHTNESS, HINT_LINE, HINT_PANEL, TIMER_PANEL, TOP_RIGHT_PANEL } from '../src/glass/layout.ts';
 import { hintLine } from '../src/glass/panels.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -115,12 +116,12 @@ try {
   };
 
   // 1. Rest day: the glasses offer the saved workouts; swipe through them, long-press to use one today.
-  await until('rest-day picker', panelsMatch(0, /^WORKOUT GLASS\nRest day/));
+  await until('rest-day picker', panelsMatch(TOP_RIGHT_PANEL, /^WORKOUT GLASS\nRest day/));
   assert.match((await s()).panels[1], /^Quick full body/);
   await hintIs('[hold] use workout');
   await shot('pick');
   await writeFile(`${local}sim-flash-pick.png`, await pressOnlyFlashes('rest-day picker'));
-  assert.match((await s()).panels[0], /^WORKOUT GLASS\nRest day/, 'still on the picker after a single press');
+  assert.match((await s()).panels[TOP_RIGHT_PANEL], /^WORKOUT GLASS\nRest day/, 'still on the picker after a single press');
   await input('down');
   await until('second workout', panelsMatch(3, /2 of 4/));
   await input('up');
@@ -143,7 +144,9 @@ try {
   // The developer's example, 4 sets on set 3/4, anchored to the bottom-left corner; the hint at the bottom centre.
   const resting = await s();
   assert.deepEqual(resting.panels[2].split('\n'), ['', '', '', '- 5 x 60kg', '- 5 x 65kg', '/ 5 x 70kg', 'o 5 x 80kg'], 'set list during the rest');
-  assert.match(resting.panels[4], /^Gym \d\d:\d\d$/, 'gym clock under the timer');
+  // 1.1.3: the rest timer at the top centre; the gym clock moved up to line 1 top right, the workout under it.
+  assert.match(resting.panels[TIMER_PANEL], /^REST \d\d:\d\d\nEnd \d\d:\d\d:\d\d$/, 'rest timer and end time at the top centre');
+  assert.match(resting.panels[TOP_RIGHT_PANEL], /^Gym \d\d:\d\d\nQuick full body$/, 'gym clock and workout top right');
   await hintIs('[hold] skip rest');
   // A single press during the rest: the rest keeps running, nothing is ticked, the hint flashes.
   await writeFile(`${local}sim-flash-rest.png`, await pressOnlyFlashes('rest'));
@@ -157,7 +160,7 @@ try {
   await hintIs('[hold] done');
   await holdTo('last set done', async () => { const x = await s(); return x.selection?.completed && x.selection.setNumber === 4; });
   assert.deepEqual((await s()).panels[2].split('\n').filter(Boolean), ['- 5 x 60kg', '- 5 x 65kg', '- 5 x 70kg', '- 5 x 80kg']);
-  result.checks.push('long press ticks the set and starts the rest; the countdown redraws each second; a single press during the rest logs nothing and flashes the hint without moving it; long press skips the rest; set list "- - / o" during the rest');
+  result.checks.push('long press ticks the set and starts the rest; the timer is at the top centre (ink centred on x 288) and redraws each second; the gym clock and workout top right; a single press during the rest logs nothing and flashes the hint without moving it; long press skips the rest; set list "- - / o" during the rest');
 
   // 3. Long press on a finished exercise: next exercise. A timed hold: long press starts the countdown, which ticks the set.
   await hintIs('[hold] next exercise');
