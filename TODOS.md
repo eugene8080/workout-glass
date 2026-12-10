@@ -36,7 +36,12 @@ runs out of space past 6 sets". He chose "Fold old done sets only".
 
 ### Open
 
-- [ ] Beta upload of 1.1.4. Waits on: the developer's OK, then the coordinator.
+- [x] 2026-12-10 ~22:15 UTC: beta 1.1.4 on Even Hub (the developer asked for the change while testing). The first
+  upload ended in "fetch failed" with no build on the server (checked with `ls`); the one retry gave build id
+  195230, 2,173,177 bytes, then `promote 1.1.4 --to beta`; 1.1.3 (195075) has no channel now. The SHA-256
+  matched `4a37864c…4290a21fa` immediately before the upload.
+- [ ] Check that app data survives a beta update (sets logged in an earlier version still in History after
+  installing the next one). Waits on: the developer. If updates wipe the data, publishing needs a fix first.
 - [ ] Test 1.1.4 on G2 with an exercise of more than 7 set lines. Waits on: the developer.
 
 ## v1.1.3: the timer at the top centre (opened 2026-12-10 UTC)
