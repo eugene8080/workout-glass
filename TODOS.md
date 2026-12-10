@@ -71,8 +71,18 @@ Updated: 2026-12-10 (UTC).
 - [ ] Beta test on the developer's G2. Waits on: the developer, after the coordinator uploads 1.1.0. Check:
   phone locked, glasses only: pick a workout on a rest day, tick sets, skip a rest, a timed hold, swipe
   between exercises, double press exit; then the phone page shows the same sets.
-- [ ] Upload 1.1.0 (`evenhub upload .local/workout-glass-1.1.0.ehpk -m ...`) and submit. Waits on: the
-  developer's OK; the coordinator runs the upload.
+- [x] 2026-12-10 ~17:50 UTC: beta 1.1.0 on Even Hub, with the developer's OK ("submit today").
+  - Commands: `evenhub upload` with a changelog, then `promote 1.1.0 --to beta`. The tester list is unchanged
+    (one tester, status Active).
+  - Readback: build id 194867, version 1.1.0, 2,171,232 bytes, channel beta, status Private. The 1.0.0 build
+    (194514) has no channel now.
+  - The package's SHA-256 matched `62d56173…ef43512` immediately before the upload.
+- [ ] Submit in the Dev Portal: Store listing → Publish to hub → build 1.1.0 → Add to submission → track
+  Routines; text from `store/listing.md`, screenshots from `store/screenshots/`. Then press Publish to Even Hub
+  after approval, before 2026-12-20 16:00 UTC. The contest needs only this entry, not the source code. Waits
+  on: the developer, after the G2 test.
+- [ ] After the submission: move this code into the developer's main (private) source repo as a second build,
+  and make this repo a generated mirror of it, so only one codebase is maintained. Not started.
 
 ## v1.0.0 for the Even Hub "Daily Utility" contest, track Routines (opened 2026-12-10 UTC)
 
