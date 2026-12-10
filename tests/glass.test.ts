@@ -1,13 +1,16 @@
 // Glasses layout, panel text and native containers (src/glass/layout.ts, panels.ts, native.ts).
-// Layout tests adapted from Workout Glass 0.2.1 (g2/tests/layout.test.ts); set list tests added in 1.1.1.
+// Layout tests adapted from Workout Glass 0.2.1 (g2/tests/layout.test.ts); set list tests added in 1.1.1, hint tests in 1.1.2.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getTextWidth, measureTextWrap } from '@evenrealities/pretext';
 import {
-  BOTTOM_RIGHT, CENTRAL_EXCLUSION, DISPLAY, GYM_LINE, LINE_HEIGHT, SET_LIST, SET_LIST_LINES, TIMER_CORNER, TIMER_RIGHT_INSET, TOP_LEFT, WORKOUT_CORNERS,
+  BOTTOM_RIGHT, CENTRAL_EXCLUSION, DISPLAY, GYM_LINE, HINT_BRIGHTNESS, HINT_LINE, HINT_PANEL, LINE_HEIGHT, SET_LIST, SET_LIST_LINES, TIMER_CORNER,
+  TIMER_RIGHT_INSET, TOP_LEFT, WORKOUT_CORNERS,
   assertClearCenter, assertWorkoutLayout, intersects, rightAlignedNativeText,
 } from '../src/glass/layout.ts';
-import { SET_LINE_MAX, duration, setLine, setListLines, workoutPanels, type GlassSet, type Selection, type Snapshot } from '../src/glass/panels.ts';
+import {
+  FLASH_MARK, HINT, SET_LINE_MAX, duration, encodeFrame, hintLine, setLine, setListLines, workoutPanels, type GlassSet, type HintAction, type Selection, type Snapshot,
+} from '../src/glass/panels.ts';
 import { panels as nativePanels } from '../src/glass/native.ts';
 
 const NOW = Date.UTC(2026, 11, 10, 9, 30, 0);
@@ -56,7 +59,7 @@ test('all countdowns, DONE and clock digits fit the timer corner inside the righ
 
 test('every panel keeps the centre clear, nothing reaches the right 8 px, and panels do not overlap', () => {
   assert.deepEqual(CENTRAL_EXCLUSION, { x: 144, y: 72, width: 288, height: 144 });
-  assert.equal(WORKOUT_CORNERS.length, 5);
+  assert.equal(WORKOUT_CORNERS.length, 6);
   for (const rect of WORKOUT_CORNERS) {
     assert.equal(intersects(rect, CENTRAL_EXCLUSION), false);
     assert.ok(rect.x + rect.width <= DISPLAY.width - TIMER_RIGHT_INSET);
@@ -68,6 +71,15 @@ test('every panel keeps the centre clear, nothing reaches the right 8 px, and pa
   assert.equal(SET_LIST.x + SET_LIST.width, CENTRAL_EXCLUSION.x, 'left of the centre');
   // The gym clock: one line right under the timer, right of the centre.
   assert.deepEqual(GYM_LINE, { x: 432, y: 72, width: 136, height: 27 });
+  // 1.1.2, the hint: bottom centre, one line on the corners' bottom line, between the set list and the
+  // bottom-right corner, below the clear centre.
+  assert.deepEqual(HINT_LINE, { x: 144, y: 245, width: 240, height: 27 });
+  assert.equal(WORKOUT_CORNERS[HINT_PANEL], HINT_LINE);
+  assert.equal(HINT_LINE.y + HINT_LINE.height, BOTTOM_RIGHT.y + BOTTOM_RIGHT.height, 'same bottom line as the corners');
+  assert.equal(HINT_LINE.y + HINT_LINE.height, SET_LIST.y + SET_LIST.height);
+  assert.ok(HINT_LINE.y >= CENTRAL_EXCLUSION.y + CENTRAL_EXCLUSION.height, 'below the clear centre');
+  assert.equal(HINT_LINE.x, SET_LIST.x + SET_LIST.width, 'right of the set list');
+  assert.equal(HINT_LINE.x + HINT_LINE.width, BOTTOM_RIGHT.x, 'left of the bottom-right corner');
   for (const rect of [CENTRAL_EXCLUSION, { x: 143, y: 71, width: 2, height: 2 }, { x: 0, y: 0, width: 576, height: 288 }]) {
     assert.throws(() => assertClearCenter([rect]));
   }
@@ -168,11 +180,14 @@ test('every realistic line fits the column left of the centre; the unit is dropp
 test('rest day pick, no workouts, all sets done, a 1.1.0 snapshot without sets', () => {
   const pick = workoutPanels(snapshot({ selection: null }), NOW, { pick: { name: 'Short session', exercises: 4, position: 2, total: 3 } });
   assertFits(pick);
-  assert.deepEqual(pick.map(p => p.split('\n').filter(Boolean)[0]), ['WORKOUT GLASS', 'Short session', 'Press: use', 'Swipe: change', 'Gym 12:34']);
+  assert.deepEqual(pick.map(p => p.split('\n').filter(Boolean)[0]), ['WORKOUT GLASS', 'Short session', undefined, 'Swipe: change', 'Gym 12:34', undefined]);
+  const picking = workoutPanels(snapshot({ selection: null }), NOW, { pick: { name: 'Short session', exercises: 4, position: 2, total: 3 }, hint: 'use' });
+  assert.equal(picking[HINT_PANEL].trim(), '[hold] use workout');
   assertFits(workoutPanels(snapshot({ selection: null, gym: null }), NOW, { empty: true }));
   const done = workoutPanels(snapshot({ selection: selection({ completed: true, setNumber: 4, current: 3,
     sets: [kg(5, 60, true), kg(5, 65, true), kg(5, 70, true), kg(5, 80, true)] }) }), NOW, { allDone: true });
-  assert.equal(done[3], 'All sets done\nPress: finish gym');
+  assert.equal(done[3], 'All sets done', 'no "Press: ..." lines any more: the hint says what a long press does');
+  assert.ok(!done.some(panel => /Press/.test(panel)));
   assert.ok(listOf(done).every(line => line.startsWith('-')));
   const old = workoutPanels(snapshot({ selection: selection({ sets: undefined, current: undefined }) }), NOW);
   assert.deepEqual(listOf(old), ['5 x 70kg'], 'no set list yet: the selected set, as 1.1.0 showed it');
@@ -180,11 +195,17 @@ test('rest day pick, no workouts, all sets done, a 1.1.0 snapshot without sets',
   assertFits(long);
 });
 
-test('native containers: five text panels, one input-capture container, right panels right-aligned', () => {
-  const content = JSON.stringify(workoutPanels(snapshot(), NOW));
+test('native containers: six text panels, one input-capture container, right panels right-aligned, hint brightness', () => {
+  const content = encodeFrame({ panels: workoutPanels(snapshot(), NOW, { hint: 'done' }), flash: false });
   const containers = nativePanels(content);
-  assert.equal(containers.length, 5);
-  assert.deepEqual(containers.map(c => c.containerID), [2, 7, 8, 9, 10]);
+  assert.equal(containers.length, 6);
+  assert.ok(containers.length <= 8, 'the SDK allows 8 text containers');
+  assert.deepEqual(containers.map(c => c.containerID), [2, 7, 8, 9, 10, 11]);
+  // The hint is one step dimmer at rest and full brightness while it flashes; the other panels keep the default.
+  assert.deepEqual(containers.map(c => c.textColor), [undefined, undefined, undefined, undefined, undefined, HINT_BRIGHTNESS.rest]);
+  assert.equal(nativePanels(encodeFrame({ panels: workoutPanels(snapshot(), NOW, { hint: 'done', flash: true }), flash: true }))[HINT_PANEL].textColor, HINT_BRIGHTNESS.flash);
+  assert.ok(HINT_BRIGHTNESS.rest < HINT_BRIGHTNESS.flash && HINT_BRIGHTNESS.flash <= 4 && HINT_BRIGHTNESS.rest >= 1);
+  assert.equal(containers[HINT_PANEL].content, hintLine(HINT.done, false), 'the hint is drawn as laid out, not re-aligned');
   assert.equal(containers.filter(c => c.isEventCapture === 1).length, 1);
   assert.equal(containers[0].isEventCapture, 1, 'the timer corner captures gestures');
   for (const c of containers) {
@@ -193,4 +214,45 @@ test('native containers: five text panels, one input-capture container, right pa
   }
   assert.ok(GYM_LINE.width - getTextWidth(containers[4].content) < getTextWidth(' '), 'gym clock right-aligned');
   assert.throws(() => nativePanels('["one"]'), /Invalid native panels/);
+  assert.throws(() => nativePanels(JSON.stringify(workoutPanels(snapshot(), NOW))), /Invalid native panels/, 'a bare array has no flash flag');
+});
+
+test('the hint per state: what a long press does, and nothing when it does nothing', () => {
+  const states: [HintAction, string][] = [['done', '[hold] done'], ['skip', '[hold] skip rest'], ['start', '[hold] start'],
+    ['use', '[hold] use workout'], ['next', '[hold] next exercise'], ['finish', '[hold] finish gym']];
+  assert.deepEqual(Object.entries(HINT), states);
+  for (const [action, words] of states) {
+    const panels = workoutPanels(snapshot(), NOW, { hint: action });
+    assertFits(panels);
+    assert.equal(panels[HINT_PANEL].trim(), words);
+    assert.equal(panels[HINT_PANEL].split('\n').length, 1, 'one line');
+  }
+  assert.equal(workoutPanels(snapshot(), NOW, { hint: null })[HINT_PANEL], '', 'no hint when a long press does nothing');
+  assert.equal(workoutPanels(snapshot(), NOW, { hint: null, flash: true })[HINT_PANEL], '', 'a press with nothing to do flashes nothing');
+  assert.equal(workoutPanels(snapshot({ selection: null }), NOW, { empty: true })[HINT_PANEL], '');
+  // The set list, the corners and the gym line are the same with or without the hint.
+  assert.deepEqual(workoutPanels(snapshot(), NOW, { hint: 'done' }).slice(0, 5), workoutPanels(snapshot(), NOW).slice(0, 5));
+});
+
+test('the hint is centred at the bottom in the G2 font, and a flash marks it without moving the words', () => {
+  const centre = DISPLAY.width / 2;
+  for (const words of Object.values(HINT)) {
+    const rest = hintLine(words, false), flash = hintLine(words, true);
+    // Measured in the firmware font: both forms fit the hint box with a pixel to spare.
+    assert.ok(getTextWidth(rest) <= HINT_LINE.width - 1, `"${rest}" is ${getTextWidth(rest)} px`);
+    assert.ok(getTextWidth(flash) <= HINT_LINE.width - 1, `"${flash}" is ${getTextWidth(flash)} px`);
+    // The words start at exactly the same pixel in both forms.
+    const left = (line: string) => HINT_LINE.x + getTextWidth(line.slice(0, line.indexOf(words)) + words) - getTextWidth(words);
+    assert.equal(left(flash), left(rest), `"${words}" moves when it flashes`);
+    assert.equal(flash.trim(), `${FLASH_MARK.before}${words}${FLASH_MARK.after}`.trim());
+    assert.equal(rest.trim(), words);
+    // Centred on the display's centre line, or as near as the flash form allows inside the box.
+    const mid = left(rest) + getTextWidth(words) / 2;
+    const flashRight = HINT_LINE.x + getTextWidth(flash);
+    assert.ok(Math.abs(mid - centre) <= 6 || flashRight >= HINT_LINE.x + HINT_LINE.width - 12,
+      `"${words}" centred at ${mid}, flash ends at ${flashRight}`);
+    // Never in the set list column, the bottom-right corner or the clear centre (the box is below it).
+    assert.ok(left(flash) - getTextWidth(FLASH_MARK.before) >= HINT_LINE.x);
+    assert.ok(flashRight <= BOTTOM_RIGHT.x);
+  }
 });

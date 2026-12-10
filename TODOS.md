@@ -2,6 +2,78 @@
 
 Updated: 2026-12-10 (UTC).
 
+## v1.1.2: hold only (opened 2026-12-10 UTC)
+
+From the developer's G2 test of 1.1.1 (phone locked, glasses only, and the root double-press exit dialog both
+work): "the single click to finish the set and finish the rest and finish the exercise is too sensitive to
+accidental presses." He chose "hold only".
+
+### Done (2026-12-10)
+
+- [x] Long press (`LONG_PRESS_EVENT`, 9) does what a single press did in 1.1.1: set done and the rest timer,
+  skip a running rest, start a timed-hold countdown (or, while one runs, end it and tick the set), on a rest
+  day use the shown saved workout, move to the next exercise when this one is done, finish the gym after the
+  last set. One function (`glassAction` in `src/phone/app.js`) decides it for both the gesture and the hint.
+  - It acts on the start event, not on the release: the docs promise both events on `sysEvent` whichever
+    container captures input; the wearer sees the set logged while the finger is still down; and a release
+    lost when the app goes to the background cannot swallow the action. The release only re-arms.
+  - One action per long press: a second `LONG_PRESS_EVENT` before the release is ignored for 2 s
+    (`LONG_PRESS_REARM_MS`), in case a host repeats it while the finger stays down; after 2 s the next one
+    counts, so a lost release never locks the gesture out.
+  - Every source counts: right temple, left temple, R1 ring.
+- [x] A single press logs nothing. It flashes the hint for 1 to 2 s (`FLASH_MS` 1000 plus the next tick):
+  text brightness 3 to 4 (`textColor`, SDK 0.0.14+) and marks `> [hold] done <`. The marks replace spaces
+  of the same width, so the words stay on the same pixels (unit test in the G2 font, and the simulator
+  framebuffer: same lit pixels, alpha 230 at rest and 255 flashing).
+- [x] The hint: bottom centre, one line on the corners' bottom line, box x 144-384, y 245-272. That is right of
+  the set list (x 8-144), left of the bottom-right "Next" lines (from x 384), and below the clear centre
+  (x 144-432, y 72-216). The words are centred on the display centre (x 288) and measured in the G2 font
+  (`@evenrealities/pretext`); the two longest are moved left a few pixels so their flash marks fit.
+  - Texts: `[hold] done`, `[hold] skip rest`, `[hold] start` (timed hold), `[hold] use workout` (rest-day
+    pick), the developer's four, plus `[hold] next exercise` and `[hold] finish gym` for the two other
+    things a press did in 1.1.1. No hint when a long press does nothing (no workout, gym finished).
+  - The "Press: ..." lines in the corners are gone: the hint says it.
+- [x] Unchanged: swipe = previous or next exercise (rest day: saved workouts); double press on the root page
+  = `shutDownPageContainer(1)`.
+- [x] Store text, Routines entry, release notes, README gestures and the phone's Settings help updated; store
+  screenshots redone with the hint.
+
+### Even Hub docs on long press (read 2026-12-10)
+
+- Plain long press reaches the app as two events, "one when the press starts, one when the finger lifts",
+  both on `event.sysEvent` "whichever container holds `isEventCapture`"; "A rebuild mid-press keeps the pair
+  intact". SDK 0.0.14+, Even App 2.2.9+. https://hub.evenrealities.com/docs/build/device-apis
+- Kept by the OS: "The OS claims tap then long press for its own menu" (the contextual menu).
+  https://hub.evenrealities.com/docs/build/device-apis, https://hub.evenrealities.com/docs/build/contextual-menu
+  No other long press is listed as the system's on those pages or the glossary.
+- R1 ring: same gesture set as the G2 touchpads, long press and release included ("Same gesture set as Even
+  G2, distinguishable by source"); `eventSource` 2 = ring. https://hub.evenrealities.com/docs/build/device-apis,
+  https://hub.evenrealities.com/docs/reference/glossary. Not tested on a ring here.
+- Not stated anywhere: the long-press duration, and whether a click also arrives at the end of a long press
+  (if one did, it would only flash the hint).
+- The older Input Sources page, https://hub.evenrealities.com/docs/guides/input-events, now redirects to Get
+  Started. A search engine's copy of it lists no long press for the glasses or the ring; the device-APIs page
+  (updated 2026-11-28) supersedes it. Contextual menu page updated 2026-11-04, glossary 2026-11-27.
+- Simulator 0.9.5 sends `long_press` and `long_press_release` over its automation API and renders `textColor`.
+
+### Checks (2026-12-10)
+
+- [x] `npm run build`; `npm test` (53: input mapping incl. ring and named events, single press only flashes,
+  one action per long press, re-arm, double press, hint text per state, hint geometry and flash in the G2
+  font); `npm run test:phone` (390 px light and dark through the approved proxy, exit IP matched; raw events
+  through the app's handler: a single press keeps the rest running, long presses skip it and tick the set);
+  `npm run test:simulator` (the whole run by long press, hint checked before each, a single press on the
+  picker and during a rest logs nothing and flashes without moving; right 8 px and centre unlit; 6
+  containers); `npm run test:glasses-harness`; `npm run pack`: `.local/workout-glass-1.1.2.ehpk`,
+  2,172,886 bytes, SHA-256 `72b440d469224d91e09dc7ad0832ee02755c723d6a3b1b4911c37d03cf876bc6`.
+
+### Open
+
+- [ ] Upload 1.1.2 to the beta channel. Waits on: the developer's OK, then the coordinator. Not done here.
+- [ ] Test 1.1.2 on G2: does a long press register reliably at the firmware's threshold; is brightness 3 vs
+  4 visible on the glasses (the marks are the second cue); a long press from the R1 ring, if one is to hand.
+  Waits on: the developer.
+
 ## v1.1.1: every set of the exercise on the glasses (opened 2026-12-10 UTC)
 
 From the developer's G2 test of 1.1.0: "on the G2, you cannot see your previous reps, only your current one."
@@ -39,7 +111,8 @@ From the developer's G2 test of 1.1.0: "on the G2, you cannot see your previous 
 - [x] 2026-12-10 18:16 UTC: beta 1.1.1 on Even Hub (the developer asked for the change while testing 1.1.0).
   Readback: build id 194911, version 1.1.1, 2,171,961 bytes, channel beta, status Private; 1.1.0 (194867)
   has no channel now. The SHA-256 matched `1db5245d…942692f4` immediately before the upload.
-- [ ] Test 1.1.1 on G2. Waits on: the developer.
+- [x] 2026-12-10: the developer tested 1.1.1 on G2: the phone-locked, glasses-only flow and the root double-press
+  exit dialog both work. His one problem, accidental presses, is 1.1.2 above.
 
 ## v1.1.0: a port of the developer's own workout app (opened 2026-12-10 UTC)
 
@@ -116,7 +189,7 @@ From the developer's G2 test of 1.1.0: "on the G2, you cannot see your previous 
   - Readback: build id 194867, version 1.1.0, 2,171,232 bytes, channel beta, status Private. The 1.0.0 build
     (194514) has no channel now.
   - The package's SHA-256 matched `62d56173…ef43512` immediately before the upload.
-- [ ] Submit in the Dev Portal: Store listing → Publish to hub → build 1.1.1 (the newest tested beta) → Add to submission → track
+- [ ] Submit in the Dev Portal: Store listing → Publish to hub → build 1.1.2 once tested (the newest tested beta) → Add to submission → track
   Routines; text from `store/listing.md`, screenshots from `store/screenshots/`. Then press Publish to Even Hub
   after approval, before 2026-12-20 16:00 UTC. The contest needs only this entry, not the source code. Waits
   on: the developer, after the G2 test.

@@ -34,9 +34,11 @@ export function glassSettings(host) {
   section.innerHTML = `<h2>Glasses</h2>
     <p class="small">Workout Glass shows the set you are on, your rest timers and the gym clock on your G2 glasses. It follows the exercise you open here, and the phone can stay locked in your pocket.</p>
     <ul class="small glass-help">
-      <li><strong>Press</strong>: set done; this starts the rest timer. While a rest runs, press to skip it. On a timed hold, press starts the countdown, and the set is ticked when it ends.</li>
-      <li><strong>Swipe</strong>: previous or next exercise. On a rest day, swipe to pick a saved workout and press to use it today.</li>
+      <li><strong>Hold</strong> (long press) does what the bottom line of the glasses shows: "[hold] done" ticks the set and starts the rest timer, "[hold] skip rest" ends a rest early, "[hold] start" starts a timed hold (the set is ticked when it ends), "[hold] use workout" uses the shown workout today. When an exercise is done, a hold goes to the next one; after the last set, it finishes the gym.</li>
+      <li><strong>Press</strong>: logs nothing, so a bump cannot tick a set. It makes that bottom line light up for a moment.</li>
+      <li><strong>Swipe</strong>: previous or next exercise. On a rest day, swipe to pick a saved workout.</li>
       <li><strong>Double press</strong>: close Workout Glass. Everything is already saved.</li>
-    </ul>`;
+    </ul>
+    <p class="small muted">These work on the glasses' touchpads and on the R1 ring.</p>`;
   host.append(section);
 }

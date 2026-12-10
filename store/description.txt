@@ -1,18 +1,18 @@
-Workout Glass is a gym logbook for your week that runs your workout on your G2 glasses, set by set, so your phone can stay in your pocket.
+Workout Glass is a gym logbook for your week that runs your workout on your G2 glasses, set by set, so your phone stays in your pocket.
 
 On the glasses:
-- The exercise and the set you are on ("Set 2/3 L"), every set of the exercise in the bottom-left corner (done, current, to come: "- 5 x 60kg"), the rest timer and gym clock, and the next exercise, around the edges with the middle kept clear.
-- Press when a set is done: the rest timer starts and counts down with its end time. Press again to skip the rest. On a timed hold, press starts the countdown and the set is ticked when it ends.
-- Swipe to the previous or next exercise. On a rest day, swipe through your saved workouts and press to do one today.
-- Left and right sides rest on their own timers. Double press closes the app; everything is already saved.
+- The exercise and set ("Set 2/3 L"), every set of the exercise bottom left (done, current, to come: "- 5 x 60kg"), the rest timer, gym clock and next exercise, around the edges with the middle kept clear.
+- Hold (long press) to act, so a bump never logs a set. The bottom line says what a hold does: "[hold] done" ticks the set and starts the rest timer; "[hold] skip rest" ends it; "[hold] start" starts a timed hold that ticks the set when it ends. A single press only lights that line up.
+- Swipe to the previous or next exercise. On a rest day, swipe through saved workouts and hold to do one today.
+- Use the temple touchpads or the R1 ring. Left and right rest on separate timers. Double press closes the app; everything is already saved.
 
 On the phone:
-- Week calendar: eight weeks at a glance, a date picker, and any past day can be opened and corrected.
-- Each exercise has a picture, a form-video link, what you did last time, and sets prefilled from last time or your program. Switch kg or lb per exercise. Barbell lifts get a bar picker, so you enter only the plates. Single-leg work shows left and right side by side.
+- Week calendar: eight weeks at a glance and a date picker; open and correct any past day.
+- Each exercise has a picture, a form-video link, last time's sets, and sets prefilled from last time or your program, in kg or lb. Barbell lifts get a bar picker, so you enter only the plates. Single-leg work shows left and right side by side.
 - Rate pain 0 to 10 on any exercise; anything over your limit is flagged.
-- Workouts: write each workout as plain text ("Goblet squat: 3x10 @ 16kg"), schedule it on a weekday or use it on any day, or paste a plan for one date only.
-- Progress: weekly stats, all your lifts on one chart (actual or relative, heaviest set or estimated 1-rep max, left and right), body weight, left-vs-right balance and full history.
-- Three styles in light and dark. Spreadsheet (CSV) export and a full backup you can restore.
+- Workouts: write each workout as plain text ("Goblet squat: 3x10 @ 16kg"), schedule it on a weekday or use it any day, or paste a plan for one date.
+- Progress: weekly stats, every lift on one chart (heaviest set or estimated 1-rep max, left and right), body weight, left-vs-right balance and full history.
+- Three styles in light and dark. CSV export and a full backup you can restore.
 
 Private by design: no account, no server, no network access. Everything is stored on your phone. Uninstalling the app deletes it, so keep a backup.
 

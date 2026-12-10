@@ -1,6 +1,6 @@
 # Workout Glass: Even Hub store listing
 
-Updated: 2026-12-10 (UTC), version 1.1.1. Copy each block into the Dev Portal field it names. All screenshots
+Updated: 2026-12-10 (UTC), version 1.1.2. Copy each block into the Dev Portal field it names. All screenshots
 and examples use invented data.
 
 ## Name
@@ -15,14 +15,15 @@ Your gym week on your glasses, set by set
 
 ## Description (2,000 characters or fewer)
 
-The same text without hard line wraps is in `store/description.txt` (1,978 characters), for
-`--description-file`. Summary of what it says:
+The same text without hard line wraps is in `store/description.txt` (1,977 characters with LF line ends, 1,995
+with CRLF), for `--description-file`. Summary of what it says:
 
 - Glasses: the exercise and set, every set of the exercise down the left side, the rest timer and gym clock
-  top right, the next exercise bottom right;
-  press = set done and rest timer, press again = skip the rest, press on a timed hold = countdown that ticks
-  the set; swipe = previous or next exercise; on a rest day swipe through saved workouts and press to use
-  one today; double press closes the app.
+  top right, the next exercise bottom right, and at the bottom centre what a hold does now;
+  hold (long press) = act, so a bump never logs a set: "[hold] done" = set done and rest timer, "[hold] skip
+  rest", "[hold] start" = a timed hold's countdown that ticks the set; a single press only lights the hint
+  up; swipe = previous or next exercise; on a rest day swipe through saved workouts and hold to do one
+  today; temple touchpads or R1 ring; double press closes the app.
 - Phone: week calendar and date picker; exercise pictures, form-video link, last time, prefilled sets, kg or lb
   per exercise, bar and plates, left and right side by side; pain 0 to 10 with a limit; workouts written as
   plain text, scheduled or used on any day, or pasted for one date; progress charts, body weight,
@@ -36,15 +37,23 @@ The same text without hard line wraps is in `store/description.txt` (1,978 chara
 reps to aim for, how long to rest, and recording what was done, left and right, without unlocking a phone
 between sets.
 
-**How Workout Glass completes it.** The day's workout runs on the glasses one set at a time. One press records
-the set and starts the rest timer; the next set, its weight and the next exercise are already on screen. The
-phone can stay locked in a pocket: timers count down from absolute end times, so they stay right when the
-phone sleeps, and every press is saved at once.
+**How Workout Glass completes it.** The day's workout runs on the glasses one set at a time. One long press
+records the set and starts the rest timer; the next set, its weight and the next exercise are already on
+screen. A line at the bottom always says what a long press will do ("[hold] done", "[hold] skip rest"), and a
+single tap logs nothing, so a bump against the touchpad cannot tick a set. The phone can stay locked in a
+pocket: timers count down from absolute end times, so they stay right when the phone sleeps, and every set is
+saved at once.
 
 **How it fits into repeated use.** Workouts are written once and scheduled on weekdays; each day opens on the
 right one. Every session is kept, the next time an exercise comes up its sets start from last time's weight
 and reps, and the Progress page shows each lift's trend, body weight and left-vs-right balance, week after
 week.
+
+## Release notes, version 1.1.2 (en)
+
+Hold to log: a long press now ticks a set, skips a rest, starts a timed hold or uses a workout, and a line at the
+bottom of the glasses always says what it will do ("[hold] done"). A single press logs nothing; it lights that
+line up, so a bump cannot tick a set.
 
 ## Release notes, version 1.1.1 (en)
 
@@ -85,13 +94,15 @@ the listing are entered in the Dev Portal by the developer.
 
 Made by `npm run test:simulator` from the simulator's screenshot API (576 × 288).
 
-1. `store/screenshots/01-pick.png`: rest day, pick a saved workout.
-2. `store/screenshots/02-set.png`: the first set with its reps and weight.
-3. `store/screenshots/03-rest.png`: rest timer and gym clock; the set list on set 3 of 4 (two done, one current, one to come).
-4. `store/screenshots/04-next-exercise.png`: the next exercise.
-5. `store/screenshots/05-hold.png`: a timed hold counting down (left side).
-6. `store/screenshots/06-all-done.png`: every set done.
-7. `store/screenshots/07-gym-done.png`: gym finished.
+Each one shows, at the bottom centre, what a long press does at that moment.
+
+1. `store/screenshots/01-pick.png`: rest day, pick a saved workout ("[hold] use workout").
+2. `store/screenshots/02-set.png`: the first set with its reps and weight ("[hold] done").
+3. `store/screenshots/03-rest.png`: rest timer and gym clock; the set list on set 3 of 4 (two done, one current, one to come); "[hold] skip rest".
+4. `store/screenshots/04-next-exercise.png`: the next exercise, a timed hold ("[hold] start").
+5. `store/screenshots/05-hold.png`: a timed hold counting down (left side; "[hold] done" ends it early).
+6. `store/screenshots/06-all-done.png`: every set done ("[hold] finish gym").
+7. `store/screenshots/07-gym-done.png`: gym finished (no hint: nothing left to do).
 
 ## Phone screenshots (390 px, synthetic data)
 

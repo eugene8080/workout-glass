@@ -2,9 +2,11 @@
 //
 // Restores an invented backup through the phone page (into the simulator's real SDK storage), then runs a
 // workout from the glasses alone through the simulator's automation API, the same gestures as the G2
-// touchpads: on a rest day swipe to pick a saved workout and press to use it today; press = set done and
-// rest; press during a rest = skip it; press on a timed hold = countdown that ticks the set; swipe = other
-// exercise; press at the end = finish the gym; double press = shutDownPageContainer(1).
+// touchpads (1.1.2, "hold only"): on a rest day swipe to pick a saved workout and long-press to use it today;
+// long press = set done and rest; during a rest = skip it; on a timed hold = countdown that ticks the set;
+// on a finished exercise = next exercise; at the end = finish the gym. A single press logs nothing: it only
+// flashes the hint at the bottom centre, brighter, with the words on the same pixels. Swipe = other exercise;
+// double press = shutDownPageContainer(1). The hint text is checked before every long press.
 // Every screenshot is checked for nothing lit in the right 8 px and in the central exclusion zone, and is
 // saved to store/screenshots/ for the store listing.
 // Usage: npm run test:simulator
@@ -13,7 +15,10 @@ import { readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { demoData } from './demo-data.mjs';
-import { framebuffer, input, local, startSimulator, timerCornerBits, until, wait } from './simulator.mjs';
+import { getTextWidth } from '@evenrealities/pretext';
+import { framebuffer, ink, input, local, longPress, startSimulator, timerCornerBits, until, wait } from './simulator.mjs';
+import { HINT_BRIGHTNESS, HINT_LINE, HINT_PANEL } from '../src/glass/layout.ts';
+import { hintLine } from '../src/glass/panels.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const shotsDir = fileURLToPath(new URL('../store/screenshots/', import.meta.url));
@@ -44,7 +49,8 @@ const backup = JSON.stringify(data);
 const result = { generatedAt: new Date().toISOString(), result: 'FAIL', target: 'built app (dist/)', simulator: '0.9.5', screenshots: [], checks: [], syntheticDataOnly: true };
 const state = page => page.evaluate(() => {
   const s = window.__wg.state();
-  return { panels: s.panels, selection: s.snapshot.selection, timers: s.snapshot.timers, gym: s.snapshot.gym, index: s.target.index };
+  return { panels: s.panels, selection: s.snapshot.selection, timers: s.snapshot.timers, gym: s.snapshot.gym, index: s.target.index,
+    holds: s.holds, flashing: s.flashing, action: s.action };
 });
 const sim = await startSimulator({ root, outDir: `${root}dist`, path: '/?test=1', shotsDir, result, state });
 const { page, shot } = sim;
@@ -64,55 +70,107 @@ try {
   const s = () => state(page);
   const panelsMatch = (i, re) => async () => re.test((await s()).panels[i]);
 
-  // 1. Rest day: the glasses offer the saved workouts; swipe through them, press to use one today.
+  // 1.1.2 "hold only": a long press acts, a single press only flashes the hint at the bottom centre.
+  const hintIs = async words => { const x = await s(); assert.equal(x.panels[HINT_PANEL].trim(), words, `hint "${words}"`); assert.equal(x.action === null, words === ''); };
+  const holdTo = async (label, done, timeout) => { const before = (await s()).holds; await longPress(); await until(label, done, timeout); assert.equal((await s()).holds, before + 1, 'one action per long press'); };
+  /**
+   * A single press: nothing is logged (the state the probe reads does not change), the hint flashes at full
+   * brightness with its marks, and the hint words stay on exactly the same pixels. Returns the flash frame.
+   */
+  const pressOnlyFlashes = async (label) => {
+    const before = await s();
+    await wait(1300); // let the last write land, so the rest frame below is current
+    const rest = (await framebuffer()).png;
+    const words = before.panels[HINT_PANEL].trim();
+    const colorsFrom = await page.evaluate(() => window.__calls.length);
+    const restHint = ink(rest, HINT_LINE).count;
+    await input('click');
+    await until(`${label}: hint flashing`, async () => (await s()).flashing, 3000);
+    const during = await s();
+    assert.equal(during.panels[HINT_PANEL].trim(), `> ${words} <`);
+    // The flash is drawn at the next allowed write (within a second) and stays at least a second: catch it.
+    let flash = null, buffer = null;
+    await until(`${label}: flash drawn`, async () => {
+      const frame = await framebuffer();
+      if (ink(frame.png, HINT_LINE).count <= restHint) return false;
+      flash = frame.png; buffer = frame.buffer;
+      return true;
+    }, 3000);
+    const after = await s();
+    assert.equal(after.holds, before.holds, `${label}: a single press is not a long press`);
+    assert.deepEqual([after.selection, after.gym, after.timers.map(t => t.key)], [before.selection, before.gym, before.timers.map(t => t.key)], `${label}: a single press logged nothing`);
+    assert.ok((await sim.textColors(11, colorsFrom)).includes(HINT_BRIGHTNESS.flash), `${label}: the hint was sent at full brightness`);
+    // The words: the same lit pixels at rest and flashing (nothing moved), and brighter when flashing.
+    const line = hintLine(words, false);
+    const x = HINT_LINE.x + getTextWidth(line) - getTextWidth(words);
+    const box = { x, y: HINT_LINE.y, width: getTextWidth(words), height: HINT_LINE.height };
+    const a = ink(rest, box), b = ink(flash, box);
+    assert.ok(a.count > 50, `${label}: the hint is visible at rest (${a.count} px)`);
+    assert.deepEqual([...b.lit].sort(), [...a.lit].sort(), `${label}: the hint words did not move`);
+    assert.ok(b.max > a.max, `${label}: brighter when flashing (alpha ${a.max} -> ${b.max})`);
+    assert.ok(ink(flash, HINT_LINE).count > a.count, `${label}: the flash marks are drawn`);
+    result.flash ??= { label, restAlpha: a.max, flashAlpha: b.max, wordsPixels: a.count };
+    await until(`${label}: flash over`, async () => !(await s()).flashing, 3000);
+    return buffer;
+  };
+
+  // 1. Rest day: the glasses offer the saved workouts; swipe through them, long-press to use one today.
   await until('rest-day picker', panelsMatch(0, /^WORKOUT GLASS\nRest day/));
   assert.match((await s()).panels[1], /^Quick full body/);
+  await hintIs('[hold] use workout');
   await shot('pick');
+  await writeFile(`${local}sim-flash-pick.png`, await pressOnlyFlashes('rest-day picker'));
+  assert.match((await s()).panels[0], /^WORKOUT GLASS\nRest day/, 'still on the picker after a single press');
   await input('down');
   await until('second workout', panelsMatch(3, /2 of 4/));
   await input('up');
   await until('first workout again', panelsMatch(3, /1 of 4/));
-  await input('click');
-  await until('first set of the picked workout', async () => (await s()).selection?.exerciseId === 'back-squat');
+  await holdTo('first set of the picked workout', async () => (await s()).selection?.exerciseId === 'back-squat');
+  await hintIs('[hold] done');
   await shot('set');
-  result.checks.push('rest day: swipe picks a saved workout, press uses it today');
+  result.checks.push('rest day: hint "[hold] use workout"; a single press only flashes it; swipe picks a saved workout; a long press uses it today');
 
-  // 2. Press: set done, rest timer in the corner, redrawn every second; press again skips it.
+  // 2. Long press: set done, rest timer in the corner, redrawn every second; a long press during the rest skips it.
   // The set list runs down the left column: '-' done, '/' current, 'o' to come; the gym clock is under the timer.
   const tickAndRest = async (setNumber) => {
-    await input('click');
-    await until(`rest after set ${setNumber - 1}`, async () => { const x = await s(); return /^REST \d\d:\d\d/.test(x.panels[0]) && x.selection?.setNumber === setNumber; });
+    await hintIs('[hold] done');
+    await holdTo(`rest after set ${setNumber - 1}`, async () => { const x = await s(); return /^REST \d\d:\d\d/.test(x.panels[0]) && x.selection?.setNumber === setNumber; });
   };
-  const skip = async () => { await input('click'); await until('rest skipped', async () => (await s()).timers.length === 0); };
+  const skip = async () => { await hintIs('[hold] skip rest'); await holdTo('rest skipped', async () => (await s()).timers.length === 0); };
   await tickAndRest(2);
   await skip();
   await tickAndRest(3);
-  // The developer's example, 4 sets on set 3/4, anchored to the bottom-left corner.
+  // The developer's example, 4 sets on set 3/4, anchored to the bottom-left corner; the hint at the bottom centre.
   const resting = await s();
   assert.deepEqual(resting.panels[2].split('\n'), ['', '', '', '- 5 x 60kg', '- 5 x 65kg', '/ 5 x 70kg', 'o 5 x 80kg'], 'set list during the rest');
   assert.match(resting.panels[4], /^Gym \d\d:\d\d$/, 'gym clock under the timer');
+  await hintIs('[hold] skip rest');
+  // A single press during the rest: the rest keeps running, nothing is ticked, the hint flashes.
+  await writeFile(`${local}sim-flash-rest.png`, await pressOnlyFlashes('rest'));
+  assert.match((await s()).panels[0], /^REST \d\d:\d\d/, 'the rest still runs after a single press');
   const restA = await shot('rest');
   await wait(1100);
   assert.notEqual(timerCornerBits(restA), timerCornerBits((await framebuffer()).png), 'the countdown redraws each second');
   await skip();
   await tickAndRest(4);
   await skip();
-  await input('click');
-  await until('last set done', async () => { const x = await s(); return x.selection?.completed && x.selection.setNumber === 4; });
+  await hintIs('[hold] done');
+  await holdTo('last set done', async () => { const x = await s(); return x.selection?.completed && x.selection.setNumber === 4; });
   assert.deepEqual((await s()).panels[2].split('\n').filter(Boolean), ['- 5 x 60kg', '- 5 x 65kg', '- 5 x 70kg', '- 5 x 80kg']);
-  result.checks.push('press ticks the set and starts the rest; the countdown redraws each second; press skips the rest; set list "- - / o" during the rest; gym clock under the timer');
+  result.checks.push('long press ticks the set and starts the rest; the countdown redraws each second; a single press during the rest logs nothing and flashes the hint without moving it; long press skips the rest; set list "- - / o" during the rest');
 
-  // 3. Press on a finished exercise: next exercise. A timed hold: press starts the countdown, which ticks the set.
-  await input('click');
-  await until('next exercise', async () => (await s()).selection?.exerciseId === 'side-plank');
+  // 3. Long press on a finished exercise: next exercise. A timed hold: long press starts the countdown, which ticks the set.
+  await hintIs('[hold] next exercise');
+  await holdTo('next exercise', async () => (await s()).selection?.exerciseId === 'side-plank');
+  await hintIs('[hold] start');
   await shot('next-exercise');
-  await input('click');
-  await until('hold running', panelsMatch(0, /^L HOLD \d\d:\d\d/));
+  await holdTo('hold running', panelsMatch(0, /^L HOLD \d\d:\d\d/));
+  await hintIs('[hold] done');
   await shot('hold');
   await until('left hold ticked', async () => (await s()).selection?.side === 'R', 10_000);
-  await input('click');
-  await until('right hold ticked', async () => { const x = await s(); return x.selection?.side === 'R' && x.selection.completed; }, 10_000);
-  result.checks.push('press on a timed hold starts its countdown; the set is ticked when it ends');
+  await hintIs('[hold] start');
+  await holdTo('right hold ticked', async () => { const x = await s(); return x.selection?.side === 'R' && x.selection.completed; }, 10_000);
+  result.checks.push('hints "[hold] next exercise", "[hold] start", "[hold] done" (during the countdown); long press on a timed hold starts its countdown; the set is ticked when it ends');
 
   // 4. Swipe to the next exercise, finish it, then finish the gym.
   await input('down');
@@ -121,16 +179,21 @@ try {
   await until('swiped back', async () => (await s()).selection?.exerciseId === 'side-plank');
   await input('down');
   await until('swiped forward again', async () => (await s()).selection?.exerciseId === 'bulgarian-split-squat');
-  await input('click');
-  await until('left set', async () => (await s()).selection?.side === 'R');
-  await input('click');
-  await until('every set done', panelsMatch(3, /^All sets done/));
-  await shot('all-done');
-  await input('click');
-  await until('gym finished', panelsMatch(0, /^GYM DONE/));
-  await shot('gym-done');
-  result.checks.push('swipe down and up move between exercises; every set done from the glasses; press finishes the gym');
+  await holdTo('left set', async () => (await s()).selection?.side === 'R');
 
+  await hintIs('[hold] done');
+  await holdTo('every set done', panelsMatch(3, /^All sets done/));
+  await hintIs('[hold] finish gym');
+  await shot('all-done');
+  await holdTo('gym finished', panelsMatch(0, /^GYM DONE/));
+  await hintIs('');
+  await shot('gym-done');
+  // Nothing left to do: a single press flashes nothing and changes nothing.
+  const finished = await s();
+  await input('click');
+  await wait(1500);
+  assert.deepEqual([(await s()).gym, (await s()).panels[HINT_PANEL]], [finished.gym, '']);
+  result.checks.push('swipe down and up move between exercises; every set done from the glasses; hint "[hold] finish gym"; long press finishes the gym; no hint afterwards');
   // 5. The phone page has the workout: the day's sets are saved.
   const saved = await page.evaluate(() => {
     const sessions = Object.values(window.__wg.store.data.sessions).filter(x => x.plan?.name === 'Quick full body');
@@ -143,7 +206,7 @@ try {
   result.exitCall = await sim.doublePressExits();
   result.checks.push('double press calls shutDownPageContainer(1)');
   await sim.finalChecks();
-  result.checks.push('5 text containers, 1 capturing input; text-only updates; no page errors; no external requests');
+  result.checks.push('6 text containers (the hint is the sixth), 1 capturing input; text-only updates; no page errors; no external requests');
   result.result = 'PASS';
   console.log(`Simulator check PASS: ${result.screenshots.length} screenshots in store/screenshots/; SDK calls ${JSON.stringify(result.calls)}`);
 } catch (error) {

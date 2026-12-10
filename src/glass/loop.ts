@@ -6,22 +6,43 @@
 // late one draws once with the current wall clock, because every countdown is computed from an absolute
 // deadline. There is never a burst of catch-up ticks after the WebView was suspended.
 //
-// Gestures (Even Hub event routing, see input.ts): press and swipes go to the source (the workout); a
-// double press closes the app with bridge.shutDownPageContainer(1), which shows the system's exit dialog.
-// The glasses have one page, so every double press is a double press on the root page (a review rule).
+// Gestures (Even Hub event routing, see input.ts), 1.1.2 "hold only":
+// - long press: the action the hint names (set done, skip rest, start a hold, use a workout, next exercise,
+//   finish the gym). It acts on LONG_PRESS_EVENT, the start of the press, once per press; the release only
+//   re-arms. Why the start: the docs promise the pair on sysEvent whichever container captures input, the
+//   wearer sees the set logged while the finger is still down, and a release lost to the app going to the
+//   background cannot swallow the action.
+// - single press: logs nothing. It only flashes the hint for about a second (the developer found a single
+//   press too easy to trigger by accident on G2).
+// - swipe: previous or next exercise (on a rest day, the previous or next saved workout).
+// - double press: closes the app with bridge.shutDownPageContainer(1), which shows the system's exit dialog.
+//   The glasses have one page, so every double press is a double press on the root page (a review rule).
 import { toAction, type Action, type RawEvent } from './input.ts';
-import { encodePanels } from './panels.ts';
+import { encodeFrame } from './panels.ts';
 
 export const TICK_MS = 1000;
 /** shutDownPageContainer exit mode 1: the host shows its exit dialog and the wearer decides. */
 export const EXIT_WITH_DIALOG = 1;
 /** How long a double press waits for queued saves before it asks the host to exit. */
 export const EXIT_FLUSH_GRACE_MS = 500;
+/**
+ * How long the hint flashes after a single press. The writer draws at most once a second and the tick redraws
+ * every second, so the flash is on screen for 1 to 2 s.
+ */
+export const FLASH_MS = 1000;
+/**
+ * A second LONG_PRESS_EVENT without a release in between is not a new press (a host could repeat the event
+ * while the finger stays down). After this long without a release the next one counts again, so a lost
+ * release never locks the gesture out.
+ */
+export const LONG_PRESS_REARM_MS = 2000;
 
 /** What the glasses show and what the gestures do. The phone app implements it. */
 export interface GlassSource {
-  panels(now: number): string[];
-  press(): void;
+  /** The panel texts at time `now`; `flash` draws the hint with its flash marks. */
+  panels(now: number, flash: boolean): string[];
+  /** Long press: do what the hint shows (nothing when there is no hint). */
+  hold(): void;
   swipe(direction: -1 | 1): void;
   /** Called after anything changes what the glasses show. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
@@ -77,8 +98,14 @@ export class GlassLoop {
   private soonHandle: unknown = null;
   private running = false;
   private unsubscribe: (() => void) | null = null;
+  /** Monotonic time until which the hint flashes. */
+  private flashUntil = -Infinity;
+  /** Monotonic time of the long press that acted and has not been released yet (null: none). */
+  private heldAt: number | null = null;
   /** Ticks run so far, for the checks. */
   ticks = 0;
+  /** Long presses that acted, for the checks. */
+  holds = 0;
 
   constructor(options: LoopOptions) {
     this.options = options;
@@ -108,7 +135,18 @@ export class GlassLoop {
     if (!action) return null;
     try {
       switch (action) {
-        case 'press': this.options.source.press(); break;
+        // A single press only flashes the hint; nothing is logged.
+        case 'press': this.flashUntil = this.clock.monotonic() + FLASH_MS; break;
+        case 'hold': {
+          const mono = this.clock.monotonic();
+          if (this.heldAt !== null && mono - this.heldAt < LONG_PRESS_REARM_MS) return action; // the same press
+          this.heldAt = mono;
+          this.holds++;
+          this.flashUntil = -Infinity; // the action itself is the feedback
+          this.options.source.hold();
+          break;
+        }
+        case 'release': this.heldAt = null; return action;
         case 'up': this.options.source.swipe(-1); break;
         case 'down': this.options.source.swipe(1); break;
         case 'double': {
@@ -123,7 +161,7 @@ export class GlassLoop {
         case 'foreground-enter': this.resume(); return action;
         case 'foreground-exit':
         case 'exit': void this.save(); return action;
-        default: return action; // long press and its release: no app action (the OS may use them)
+        default: return action;
       }
     } catch (error) {
       this.options.log?.('gesture-error', errorText(error));
@@ -131,6 +169,9 @@ export class GlassLoop {
     this.drawSoon();
     return action;
   }
+
+  /** True while the hint flashes after a single press. */
+  get flashing(): boolean { return this.clock.monotonic() < this.flashUntil; }
 
   /** The WebView came back (pageshow, resume, foreground): remount the page and draw now. */
   resume(): void {
@@ -167,7 +208,8 @@ export class GlassLoop {
     const wait = writer.waitMs(mono);
     if (wait > 0 || writer.busy) { this.retryDraw(Math.max(wait, BUSY_RETRY_MS)); return; }
     let content: string;
-    try { content = encodePanels(this.options.source.panels(this.clock.now())); }
+    const flash = mono < this.flashUntil;
+    try { content = encodeFrame({ panels: this.options.source.panels(this.clock.now(), flash), flash }); }
     catch (error) { this.options.log?.('panels-error', errorText(error)); return; }
     void writer.tick(content, mono);
   }
