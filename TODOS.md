@@ -69,7 +69,9 @@ accidental presses." He chose "hold only".
 
 ### Open
 
-- [ ] Upload 1.1.2 to the beta channel. Waits on: the developer's OK, then the coordinator. Not done here.
+- [x] 2026-12-10 19:41 UTC: beta 1.1.2 on Even Hub (the developer asked for the change while testing 1.1.1).
+  Readback: build id 195046, version 1.1.2, 2,172,886 bytes, channel beta, status Private; 1.1.1 (194911)
+  has no channel now. The SHA-256 matched `72b440d4…cf876bc6` immediately before the upload.
 - [ ] Test 1.1.2 on G2: does a long press register reliably at the firmware's threshold; is brightness 3 vs
   4 visible on the glasses (the marks are the second cue); a long press from the R1 ring, if one is to hand.
   Waits on: the developer.
