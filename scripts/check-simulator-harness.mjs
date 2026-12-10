@@ -19,7 +19,9 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { decodePng, litPixels } from './png.mjs';
 import { isLocal } from './browser-route.mjs';
-import { CENTRAL_EXCLUSION, DISPLAY, TIMER_CORNER, TIMER_RIGHT_INSET, WORKOUT_CORNERS } from '../src/glass/layout.ts';
+import { CENTRAL_EXCLUSION, DISPLAY, TIMER_BOX, TIMER_RIGHT_INSET, WORKOUT_CORNERS } from '../src/glass/layout.ts';
+import { getTextWidth } from '@evenrealities/pretext';
+import { checkTopCentre, ink } from './simulator.mjs';
 
 const PORT = 5192, AUTOMATION = 9910, CDP = 9250;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -131,8 +133,8 @@ try {
   }
   const timerCornerPixels = png => {
     const bytes = [];
-    for (let y = TIMER_CORNER.y; y < TIMER_CORNER.y + TIMER_CORNER.height; y++) {
-      for (let x = TIMER_CORNER.x; x < TIMER_CORNER.x + TIMER_CORNER.width; x++) bytes.push(png.data[(y * png.width + x) * 4 + 3] > 0 ? 1 : 0);
+    for (let y = TIMER_BOX.y; y < TIMER_BOX.y + TIMER_BOX.height; y++) {
+      for (let x = TIMER_BOX.x; x < TIMER_BOX.x + TIMER_BOX.width; x++) bytes.push(png.data[(y * png.width + x) * 4 + 3] > 0 ? 1 : 0);
     }
     return bytes.join('');
   };
@@ -157,6 +159,15 @@ try {
   await until('set ticked and rest running', async () => { const s = await state(); return s.sets[0][0] && s.snapshot.timers.some(t => t.restUntil); });
   await drawn();
   const restA = await shot('rest');
+  // 1.1.3: the timer is centred at the top, and the long exercise name, cut with an ellipsis, ends before it:
+  // on the framebuffer there is ink on both sides and the two columns at the timer's left edge are dark.
+  checkTopCentre(restA, true, 'rest');
+  const band = { y: TIMER_BOX.y, height: TIMER_BOX.height };
+  assert.ok(ink(restA, { x: 8, width: TIMER_BOX.x - 8, ...band }).count > 100, 'the exercise name is drawn');
+  assert.equal(ink(restA, { x: TIMER_BOX.x, width: 2, ...band }).count, 0, 'nothing touches the timer box edge');
+  const name = (await state()).snapshot.selection.name;
+  assert.ok(getTextWidth(name) > TIMER_BOX.x - 8, 'the name is long enough to need cutting');
+  result.checks.push(`long name "${name}" cut before the top-centre timer; timer ink centred on x 288`);
   await wait(1100);
   const restB = (await framebuffer()).png;
   assert.notEqual(timerCornerPixels(restA), timerCornerPixels(restB), 'the countdown digits change each second');

@@ -1,7 +1,7 @@
 Workout Glass is a gym logbook for your week that runs your workout on your G2 glasses, set by set, so your phone stays in your pocket.
 
 On the glasses:
-- The exercise and set ("Set 2/3 L"), every set of the exercise bottom left (done, current, to come: "- 5 x 60kg"), the rest timer, gym clock and next exercise, around the edges with the middle kept clear.
+- The exercise and set ("Set 2/3 L"), every set of the exercise bottom left (done, current, to come: "- 5 x 60kg"), the rest timer top centre, gym clock and next exercise, with the middle kept clear.
 - Hold (long press) to act, so a bump never logs a set. The bottom line says what a hold does: "[hold] done" ticks the set and starts the rest timer; "[hold] skip rest" ends it; "[hold] start" starts a timed hold that ticks the set when it ends. A single press only lights that line up.
 - Swipe to the previous or next exercise. On a rest day, swipe through saved workouts and hold to do one today.
 - Use the temple touchpads or the R1 ring. Left and right rest on separate timers. Double press closes the app; everything is already saved.

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { decodePng, litPixels } from './png.mjs';
 import { isLocal } from './browser-route.mjs';
-import { CENTRAL_EXCLUSION, DISPLAY, TIMER_CORNER, TIMER_RIGHT_INSET, WORKOUT_CORNERS } from '../src/glass/layout.ts';
+import { CENTRAL_EXCLUSION, DISPLAY, TIMER_BOX, TIMER_PANEL, TIMER_RIGHT_INSET, WORKOUT_CORNERS } from '../src/glass/layout.ts';
 
 export const PORT = 5192, AUTOMATION = 9910, CDP = 9250;
 export const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -60,13 +60,27 @@ export async function framebuffer() {
   return { buffer, png: decodePng(buffer) };
 }
 
-/** Lit pixels of the timer corner as a bit string, to see that the countdown redraws. */
+/** Lit pixels of the timer box (top centre since 1.1.3) as a bit string, to see that the countdown redraws. */
 export function timerCornerBits(png) {
   const bits = [];
-  for (let y = TIMER_CORNER.y; y < TIMER_CORNER.y + TIMER_CORNER.height; y++) {
-    for (let x = TIMER_CORNER.x; x < TIMER_CORNER.x + TIMER_CORNER.width; x++) bits.push(png.data[(y * png.width + x) * 4 + 3] > 0 ? 1 : 0);
+  for (let y = TIMER_BOX.y; y < TIMER_BOX.y + TIMER_BOX.height; y++) {
+    for (let x = TIMER_BOX.x; x < TIMER_BOX.x + TIMER_BOX.width; x++) bits.push(png.data[(y * png.width + x) * 4 + 3] > 0 ? 1 : 0);
   }
   return bits.join('');
+}
+
+/**
+ * 1.1.3, the top row in a capture: with a timer on screen its ink is centred on x 288 (within 4 px: half a
+ * space of padding plus glyph side bearings); with none, nothing at all is lit in the timer box, so neither the
+ * exercise name nor the workout name has run into it. Returns the timer ink's centre, or null.
+ */
+export function checkTopCentre(png, timerShown, label) {
+  const top = ink(png, TIMER_BOX);
+  if (!timerShown) { assert.equal(top.count, 0, `${label}: ${top.count} lit pixels in the empty top centre`); return null; }
+  const xs = [...top.lit].map(point => Number(point.split(',')[0]));
+  const mid = (Math.min(...xs) + Math.max(...xs) + 1) / 2;
+  assert.ok(Math.abs(mid - DISPLAY.width / 2) <= 4, `${label}: timer centred at x ${mid}, not ${DISPLAY.width / 2}`);
+  return mid;
 }
 
 /**
@@ -137,9 +151,11 @@ export async function startSimulator({ root, outDir, path = '/', shotsDir, resul
     assert.equal(edge, 0, `${name}: ${edge} lit pixels in the right ${TIMER_RIGHT_INSET} px`);
     const centre = litPixels(png, CENTRAL_EXCLUSION);
     assert.equal(centre, 0, `${name}: ${centre} lit pixels in the central exclusion zone`);
+    const current = state ? await state(page) : undefined;
+    const timerMid = current?.panels ? checkTopCentre(png, current.panels[TIMER_PANEL] !== '', name) : undefined;
     const file = `${String(++shotNumber).padStart(2, '0')}-${name}.png`;
     await writeFile(`${shotsDir}${file}`, buffer);
-    result.screenshots.push({ file, litPixels: lit, rightEdgeLit: edge, centreLit: centre, state: state ? await state(page) : undefined });
+    result.screenshots.push({ file, litPixels: lit, rightEdgeLit: edge, centreLit: centre, timerCentre: timerMid, state: current });
     return png;
   }
 

@@ -120,11 +120,12 @@ async function interactions(page) {
   assert.match(list[0], /^- 8 x [\d.]+kg$/);
   assert.match(list[1], /^\/ 8 x [\d.]+kg$/);
   assert.match(list[2], /^o 8 x [\d.]+kg$/);
-  assert.match(s.panels[4], /^Gym \d\d:\d\d$/);
+  // 1.1.3: the rest timer at the top centre; the gym clock and the workout name top right.
+  assert.match(s.panels[4], /^Gym \d\d:\d\d\n.+$/);
   // 1.1.2: the hint at the bottom centre names what a long press does.
   assert.equal(s.action, 'skip');
   assert.equal(s.panels[5].trim(), '[hold] skip rest');
-  result.checks.push('tick on the phone: rest timer on the phone and the glasses; glasses on the next set; set list "- / o"; gym clock under the timer; hint "[hold] skip rest"');
+  result.checks.push('tick on the phone: rest timer on the phone and the glasses; glasses on the next set; set list "- / o"; gym clock top right; hint "[hold] skip rest"');
   // Glasses gestures go through the app's real event handler (GlassLoop.handle) with raw Even Hub events.
   const gesture = event => page.evaluate(e => window.__wg.loop.handle(e), event);
   // 1.1.2: a single press logs nothing: the rest keeps running, set 2 stays to do, and the hint flashes.
