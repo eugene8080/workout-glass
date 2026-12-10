@@ -5,7 +5,8 @@
 //   top left     the exercise and "Set 2/3 L", cut with an ellipsis before the timer
 //   top right    the gym clock ("Gym 12:34", or "WORKOUT GLASS" before the gym starts) and the workout name
 //                (1.1.3: the gym clock moved up from its own line under the timer)
-//   set list     bottom left, growing upward: every set of the exercise, one line per set (1.1.1)
+//   set list     bottom left, growing upward: every set of the exercise, one line per set (1.1.1); when they do
+//                not fit, the oldest done sets fold into one line "- N done" (1.1.4)
 //   bottom right a second timer (left and right sides rest independently), else the next exercise
 //   hint         bottom centre: what a long press does now ("[hold] done"); empty when it does nothing (1.1.2)
 // Port note: 0.2.1 read the snapshot over the network and showed how fresh it was ("LIVE"); here the
@@ -104,8 +105,23 @@ export function setLine(set: GlassSet, kind: Selection['kind'], current: boolean
 }
 
 /**
- * The set list, at most `budget` lines. When the sets do not fit, a window that always holds the current set
- * and the set before it when possible, ending with "+N more" for the sets left out (before or after it).
+ * 1.1.4: the line that stands for the oldest done sets once the list is folded, "- 5 done". N counts set lines,
+ * so in one-sided work each side counts (1L and 1R folded: "- 2 done").
+ */
+export const foldLine = (n: number): string => `${MARK.done} ${n} done`;
+/** Folding one set line into one fold line gains nothing, so a fold always takes at least two. */
+export const MIN_FOLD = 2;
+
+/**
+ * The set list, one line per set, at most `budget` lines (7 here; fewer where a status line takes room). When
+ * the lines do not fit (1.1.4, from the developer's G2 test: "runs out of space past 6 sets"):
+ *   1. Fold the oldest done sets before the current set into one line "- N done", as few as make the list fit
+ *      (at least two). The most recent done set before the current set keeps its own line; the current set and
+ *      every set after it keep theirs. The fold line takes the place of the oldest folded set.
+ *   2. Only when folding every set it may take still leaves too many lines: fold them all (if that is at least
+ *      two) and cut the furthest sets to come into "+N more" at the end.
+ *   3. Only when even that cannot show the current set (sets still to do before it, or a budget of two or three
+ *      lines): the 1.1.1 window, the current set and the one before it, ending "+N more" for every set left out.
  */
 export function setListLines(sel: Selection, budget = SET_LIST_LINES): string[] {
   const sets = sel.sets ?? [];
@@ -113,9 +129,28 @@ export function setListLines(sel: Selection, budget = SET_LIST_LINES): string[] 
   const current = sel.current != null && sel.current < sets.length ? sel.current : Math.max(0, sets.findIndex(s => !s.done));
   const lines = sets.map((set, i) => setLine(set, sel.kind, i === current));
   if (lines.length <= budget) return lines;
+
+  // Sets that may fold: the done sets before the current one, oldest first, less the most recent of them.
+  const foldable = sets.slice(0, current).flatMap((set, i) => (set.done ? [i] : [])).slice(0, -1);
+  /** The list with the `k` oldest foldable sets replaced by one fold line where the oldest of them was. */
+  const folded = (k: number): string[] => {
+    const gone = new Set(foldable.slice(0, k));
+    return lines.flatMap((line, i) => (!gone.has(i) ? [line] : i === foldable[0] ? [foldLine(k)] : []));
+  };
+  // Folding k lines into one saves k - 1, so the fewest that fit is k = lines - budget + 1. The list is longer
+  // than the budget here, so that k is already at least MIN_FOLD.
+  const fewest = lines.length - budget + 1;
+  if (fewest <= foldable.length) return folded(fewest);
+
+  // 2. Fold all that may fold, then cut the end. The current set must stay above the "+N more" line.
+  const most = foldable.length >= MIN_FOLD ? folded(foldable.length) : lines;
+  const at = foldable.length >= MIN_FOLD ? current - foldable.length + 1 : current;
   const room = budget - 1;
+  if (at < room) return [...most.slice(0, room), `+${most.length - room} more`];
+
+  // 3. The 1.1.1 window over the unfolded lines: the current set, and the set before it when there is room.
   if (room < 1) return [lines[current]];
-  const start = Math.max(0, Math.min(current - 1, lines.length - room));
+  const start = Math.max(0, Math.min(current - (room > 1 ? 1 : 0), lines.length - room));
   return [...lines.slice(start, start + room), `+${lines.length - room} more`];
 }
 

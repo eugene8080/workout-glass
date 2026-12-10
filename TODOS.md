@@ -2,6 +2,43 @@
 
 Updated: 2026-12-10 (UTC).
 
+## v1.1.4: fold old done sets in the set list (opened 2026-12-10 UTC)
+
+From the developer's G2 test (2026-12-10, of his private app 0.3.0; it applies to both apps): "set list shows but
+runs out of space past 6 sets". He chose "Fold old done sets only".
+
+### Done (2026-12-10)
+
+- [x] One line per set as before (one-sided: one line per side). When the set lines do not fit the 7 lines, the
+  oldest done sets before the current set fold into one line `- N done` (N = the set lines folded, so 1L and 1R
+  count 2), at the place of the oldest of them. As few fold as make the list fit; at least two (folding one gains
+  nothing). The most recent done set before the current set keeps its line; the current set and every set after
+  it keep theirs. Code: `setListLines` in `src/glass/panels.ts`.
+- [x] Only when folding every set that may fold still leaves too many lines: fold them all (if that is two or
+  more) and cut the furthest sets to come into `+N more` at the end. Last resort, when even that cannot show
+  the current set (sets still to do before it, or a list of two or three lines): the 1.1.1 window.
+- [x] The brief's cases, 7 lines:
+  - One-sided, 4 sets, on set 3 L (8 lines): `- 2 done` (1L, 1R), `- L 10 x 20kg` (2L), `- R 10 x 20kg`
+    (2R), `/ L 10 x 20kg`, `o R`, `o L`, `o R`: 7 lines, the rule taken literally.
+  - Two-sided, 9 sets, on set 7: `- 3 done`, three done sets, `/ 5 x 70kg`, two `o 5 x 70kg`. The brief's
+    example, `- 5 done` and four lines, folds two more than the 7-line list needs; it is exactly what the rule
+    gives with 5 lines of room (the private app with two status lines). Tested both ways.
+- [x] Width: `- 12 done` and every `- N done` / `+N more` up to the 60-set cap fit x 8-144 in the G2 font; the
+  list stays anchored bottom-left.
+- [x] Checks: `npm run build`; `npm test` (62, new: no fold when it fits, fold minimal, at least two, latest
+  done kept, one-sided, smaller budgets 6 and 5 as with private-app status lines, fold with `+N more`, sets to
+  do before the current one, and a sweep of 1 to 30 sets, one-sided 1 to 60 lines, every current set);
+  `npm run test:phone` (390 px light and dark through the approved proxy, exit IP matched);
+  `npm run test:simulator` (store screenshots: the set list is identical in all seven, only clock digits
+  differ, so they are not redone); `npm run test:glasses-harness` (captures of both cases, every set-list line
+  drawn, clear centre and right 8 px unlit); `npm run pack`: `.local/workout-glass-1.1.4.ehpk`, 2,173,177 bytes,
+  SHA-256 `4a37864c5676d685d5726a1ca97203401663dc21929f0b63dc2e9b34290a21fa`.
+
+### Open
+
+- [ ] Beta upload of 1.1.4. Waits on: the developer's OK, then the coordinator.
+- [ ] Test 1.1.4 on G2 with an exercise of more than 7 set lines. Waits on: the developer.
+
 ## v1.1.3: the timer at the top centre (opened 2026-12-10 UTC)
 
 From the developer's G2 test of 1.1.2: "the REST [Timer] and Hold [Timer] should be in the middle top. they are
@@ -140,7 +177,7 @@ From the developer's G2 test of 1.1.0: "on the G2, you cannot see your previous 
   - After his first look (a top-aligned list: "too high. sets are supposed to be in the left bottom corner!")
     the list was anchored to the bottom.
   - More than 7 sets: a window of 6 sets that always holds the current set and the set before it when there
-    is one, then `+N more` for the sets left out.
+    is one, then `+N more` for the sets left out. (1.1.4: replaced by the fold of old done sets, above.)
   - A line too wide for the 136 px column drops its unit, and only then (tested: every realistic line fits).
     No unsided set of up to 12 reps under 100 loses it. Cases that do drop it: loads of 100 and more
     (`/ R 12 x 102.5`); a few one-sided lines with half-kilo loads or 20+ reps (`o R 10 x 99.5`).

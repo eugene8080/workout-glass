@@ -1,6 +1,6 @@
 # Workout Glass: Even Hub store listing
 
-Updated: 2026-12-10 (UTC), version 1.1.3. Copy each block into the Dev Portal field it names. All screenshots
+Updated: 2026-12-10 (UTC), version 1.1.4. Copy each block into the Dev Portal field it names. All screenshots
 and examples use invented data.
 
 ## Name
@@ -49,6 +49,11 @@ saved at once.
 right one. Every session is kept, the next time an exercise comes up its sets start from last time's weight
 and reps, and the Progress page shows each lift's trend, body weight and left-vs-right balance, week after
 week.
+
+## Release notes, version 1.1.4 (en)
+
+Long exercises fit on the glasses: when the sets no longer fit the list at the bottom left, the oldest done sets
+fold into one line ("- 3 done"). The last done set, the current set and the sets to come keep their own lines.
 
 ## Release notes, version 1.1.3 (en)
 
