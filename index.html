@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <!--
+    No external sources at all. connect-src allows only this page's own origin and the desktop
+    simulator's local IPC channel (ipc.localhost), which the SDK bridge uses there; it is not a network
+    origin. The packaged app makes no network requests and has no network permission.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' http://ipc.localhost ipc:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Workout Glass</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <div id="app" class="app"><p class="loading">Loading Workout Glass…</p></div>
+  <noscript>Workout Glass needs JavaScript.</noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
