@@ -18,12 +18,23 @@ Deadline: published on Even Hub before 2026-12-20 16:00 UTC. Review takes 2 or m
   - Checks: `npm test` (unit tests), `npm run test:phone` (390 px, light and dark), `npm run test:simulator`
     (glasses flow, store screenshots), `npm run icon`, `npm run pack`.
 - [x] 2026-12-10: store material in `store/listing.md`, `store/icon/`, `store/screenshots/` (synthetic data).
+- [x] 2026-12-10 14:55 UTC: beta 1.0.0 on Even Hub, with Eugene's OK given in chat the same day.
+  - Commands: `evenhub` CLI 0.2.0, account role Developer.
+    - `create` with `--icon store/icon/icon-24.png`, the tagline and `--description-file store/description.txt`.
+    - `promote 1.0.0 --to beta`.
+    - `testers add` for Eugene's Even account, the only tester.
+  - Readback: build id 194514, version 1.0.0, 93,916 bytes, channel beta, status Private. Tester status Invited.
+  - The local package `.local/workout-glass-1.0.0.ehpk` has SHA-256
+    `db30b2d971dc58df0171c493b81e983f2a040652b0942ed84fa1a34742202b52`. It was checked immediately before the
+    upload.
+  - The build has no changelog text.
+  - Not done: the public channel, review submission and contest entry. These are Eugene's steps in the Dev
+    Portal.
 
 ### Open
 
-- [ ] Beta upload of 1.0.0 to Even Hub. Waits on: Eugene's OK, then the coordinator runs `evenhub create` /
-  `upload` / `promote --to beta` with `.local/workout-glass-1.0.0.ehpk` (hash in the PR).
-- [ ] Beta test on Eugene's G2 (installed beta, not QR). Waits on: Eugene. Check:
+- [ ] Beta test on Eugene's G2 (installed beta, not QR). Waits on: Eugene. First he accepts the tester
+  invitation; the beta then shows in the Even app under Me > Beta tester. Check:
   1. Phone locked, Even app in the background: start a workout from the glasses, do two sets with a 60 s rest;
      the countdown runs and GO appears. Then lock for 5 minutes and check the app is still where it was.
   2. The large rest digits update every second on hardware (they are a 208 × 64 image sent once a second;
@@ -35,7 +46,8 @@ Deadline: published on Even Hub before 2026-12-20 16:00 UTC. Review takes 2 or m
   7. Close the app mid-rest from the menu, reopen: the workout resumes with the same end time.
 - [ ] Dev Portal listing: name, tagline, description, Routines text, privacy, permissions (none), screenshots,
   icon. Open question: the review checklist asks for an icon *foreground and background*; the CLI takes one
-  24 × 24 PNG. Check the portal's icon fields when creating the app. Waits on: coordinator / Eugene.
+  24 × 24 PNG. `evenhub create` accepted that PNG as the icon (2026-12-10). Check the portal's icon fields
+  before submitting. Waits on: Eugene.
 - [ ] Make this GitHub repo public after a private-data check, add the Even Hub link to `README.md`, and attach
   each public `.ehpk` to a GitHub release. Waits on: coordinator.
 - [ ] Eugene submits in the Dev Portal by about 2026-12-16, then publishes after approval.
