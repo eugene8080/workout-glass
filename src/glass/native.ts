@@ -5,24 +5,24 @@ import {
   CreateStartUpPageContainer, RebuildPageContainer, TextContainerProperty, TextContainerUpgrade, type EvenAppBridge,
 } from '@evenrealities/even_hub_sdk';
 import type { NativeTransport } from './writer.ts';
-import { assertClearCenter, rightAlignedNativeText, WORKOUT_CORNERS } from './layout.ts';
+import { assertWorkoutLayout, rightAlignedNativeText, RIGHT_ALIGNED, WORKOUT_CORNERS } from './layout.ts';
 
 export type Panel = {
   containerID: number; containerName: string; content: string; xPosition: number; yPosition: number;
   width: number; height: number; isEventCapture: number; paddingLength: number;
 };
 
-/** Four text containers. The top-right one captures input (one capture container per page, as the SDK requires). */
+/** One text container per panel (five since 1.1.1). The top-right one captures input (one capture container per page, as the SDK requires). */
 export function panels(content: string): Panel[] {
   const lines: unknown = JSON.parse(content);
-  if (!Array.isArray(lines) || lines.length !== 4 || !lines.every(line => typeof line === 'string')) throw new Error('Invalid native panels');
-  assertClearCenter(WORKOUT_CORNERS);
+  if (!Array.isArray(lines) || lines.length !== WORKOUT_CORNERS.length || !lines.every(line => typeof line === 'string')) throw new Error('Invalid native panels');
+  assertWorkoutLayout(WORKOUT_CORNERS);
   return (lines as string[]).map((line, i) => {
     const rect = WORKOUT_CORNERS[i];
     return { containerID: i ? 6 + i : 2, containerName: i ? `wg-corner-${i}` : 'wg-timer',
       xPosition: rect.x, yPosition: rect.y, width: rect.width, height: rect.height, paddingLength: 0,
-      // The two right-hand panels are right-aligned against the 8 px right inset.
-      isEventCapture: i ? 0 : 1, content: i === 0 || i === 3 ? rightAlignedNativeText(line, rect.width) : line };
+      // The right-hand panels are right-aligned against the 8 px right inset.
+      isEventCapture: i ? 0 : 1, content: RIGHT_ALIGNED.includes(i) ? rightAlignedNativeText(line, rect.width) : line };
   });
 }
 

@@ -10,7 +10,7 @@ import { weekCalendar } from "./week-calendar.js";
 import { parseProgram, parseWorkout, splitSections, joinSections, sectionHeader, plannedSets, describe, targetReps, DAYS, ALL_DAYS } from "./parser.js";
 import { GlassPublisher } from "./glass-publisher.js";
 import { glassControls, glassSettings } from "./glass-ui.js";
-import { timerPhase } from "./glass-contract.js";
+import { timerPhase, MAX_SETS } from "./glass-contract.js";
 import { pictureSvg } from "./pictures.js";
 import { defaultPhoto } from "./photos.js";
 import { howTo } from "./howto.js";
@@ -1548,7 +1548,12 @@ function publishSelection(ctx, setIndex = -1) {
       setCount: sameSide.length, side: set.side || null, completed: !!set.done, kind: ex.checklist ? 'checklist' : ex.seconds ? 'hold' : 'reps',
       target: { reps: value(targetReps(ex)), seconds: value(ex.seconds), weight: value(ex.defaultWeight), unit: ex.defaultUnit || logUnit(log) || null },
       logged: { reps: value(set.reps), seconds: value(set.seconds), weight: value(set.weight), unit: logUnit(log) || null },
-      next: day.exercises[index + 1]?.name.slice(0, 160) ?? null };
+      next: day.exercises[index + 1]?.name.slice(0, 160) ?? null,
+      // 1.1.1: every set for the glasses' set list, in the order they are done. A done set carries what was
+      // logged; a set to do carries the values its boxes on the phone show (last time's or the program's).
+      sets: log.sets.slice(0, MAX_SETS).map(item => ({ side: item.side || null, done: !!item.done, reps: value(item.reps),
+        seconds: value(item.seconds), weight: value(item.weight), unit: logUnit(log) || null })),
+      current: i < MAX_SETS ? i : null };
   });
 }
 

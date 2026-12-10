@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { decodePng, litPixels } from './png.mjs';
 import { isLocal } from './browser-route.mjs';
-import { CENTRAL_EXCLUSION, DISPLAY, TIMER_CORNER, TIMER_RIGHT_INSET } from '../src/glass/layout.ts';
+import { CENTRAL_EXCLUSION, DISPLAY, TIMER_CORNER, TIMER_RIGHT_INSET, WORKOUT_CORNERS } from '../src/glass/layout.ts';
 
 export const PORT = 5192, AUTOMATION = 9910, CDP = 9250;
 export const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -141,7 +141,7 @@ export async function startSimulator({ root, outDir, path = '/', shotsDir, resul
     assert.ok((counts.textContainerUpgrade ?? 0) > 10, 'text-only updates used');
     assert.ok((counts.createStartUpPageContainer ?? 0) + (counts.rebuildPageContainer ?? 0) <= 3, 'no remount per tick');
     const firstPage = await page.evaluate(() => window.__calls.find(c => c.method === 'createStartUpPageContainer' || c.method === 'rebuildPageContainer'));
-    assert.equal(firstPage.data.textObject.length, 4, 'four text containers');
+    assert.equal(firstPage.data.textObject.length, WORKOUT_CORNERS.length, 'one text container per panel');
     assert.equal(firstPage.data.textObject.filter(t => t.isEventCapture === 1).length, 1, 'one input-capture container');
     assert.deepEqual(errors, [], 'no page errors');
     const external = [...new Set([...requests.filter(url => !isLocal(url)), ...blocked])];

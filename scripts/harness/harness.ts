@@ -47,6 +47,8 @@ function select(): void {
     target: { reps: ex.reps, seconds: ex.seconds, weight: ex.weight, unit: ex.weight ? 'kg' : null },
     logged: { reps: set.done ? ex.reps : null, seconds: set.done ? ex.seconds : null, weight: ex.weight, unit: ex.weight ? 'kg' : null },
     next: exercises[index + 1]?.name ?? null,
+    sets: ex.sets.map(s => ({ side: s.side, done: s.done, reps: ex.reps, seconds: ex.seconds, weight: ex.weight, unit: ex.weight ? 'kg' : null })),
+    current: i,
   };
 }
 
