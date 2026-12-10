@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.local/
+*.ehpk
+.env
+.env.*
+test-results/
+playwright-report/
+evidence-local/
