@@ -36,7 +36,10 @@ From the developer's G2 test of 1.1.0: "on the G2, you cannot see your previous 
   `npm run test:simulator` (store screenshots redone, right 8 px clear; `store/screenshots/03-rest.png` is
   his example, 4 sets on set 3/4); `npm run pack`: `.local/workout-glass-1.1.1.ehpk`, 2,171,961 bytes,
   SHA-256 `1db5245db0385cce33bb15a717f6b37a23ae9ed1cdfbfb0c83c7f255942692f4`.
-- [ ] Upload 1.1.1 and test it on G2. Waits on: the developer's OK; the coordinator uploads.
+- [x] 2026-12-10 18:16 UTC: beta 1.1.1 on Even Hub (the developer asked for the change while testing 1.1.0).
+  Readback: build id 194911, version 1.1.1, 2,171,961 bytes, channel beta, status Private; 1.1.0 (194867)
+  has no channel now. The SHA-256 matched `1db5245d…942692f4` immediately before the upload.
+- [ ] Test 1.1.1 on G2. Waits on: the developer.
 
 ## v1.1.0: a port of the developer's own workout app (opened 2026-12-10 UTC)
 
@@ -113,7 +116,7 @@ From the developer's G2 test of 1.1.0: "on the G2, you cannot see your previous 
   - Readback: build id 194867, version 1.1.0, 2,171,232 bytes, channel beta, status Private. The 1.0.0 build
     (194514) has no channel now.
   - The package's SHA-256 matched `62d56173…ef43512` immediately before the upload.
-- [ ] Submit in the Dev Portal: Store listing → Publish to hub → build 1.1.0 → Add to submission → track
+- [ ] Submit in the Dev Portal: Store listing → Publish to hub → build 1.1.1 (the newest tested beta) → Add to submission → track
   Routines; text from `store/listing.md`, screenshots from `store/screenshots/`. Then press Publish to Even Hub
   after approval, before 2026-12-20 16:00 UTC. The contest needs only this entry, not the source code. Waits
   on: the developer, after the G2 test.
