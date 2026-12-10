@@ -84,7 +84,8 @@ async function boot(): Promise<void> {
     });
   }
 
-  await app.load(Date.now());
+  try { await app.load(Date.now()); }
+  catch (error) { log('load-error', errorText(error)); app.failLoad(`Reading saved data failed: ${errorText(error)}`, Date.now()); }
   const phone = mountPhone(document.getElementById('app')!, app, {
     now: () => Date.now(),
     mode: browserOnly ? 'Browser preview: data is kept in this browser only; nothing is shown on glasses.' : '',
@@ -114,8 +115,11 @@ async function boot(): Promise<void> {
   }
 
   // A resumed WebView may have lost the glasses page: remount, and apply any rest that ended meanwhile.
+  // As in 0.2.x, only pageshow and resume remount; a plain visibility change just catches up the clock.
   const resume = (): void => { writer?.invalidate(); app.tick(Date.now()); phone.tick(); };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resume(); else void app.flush(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { app.tick(Date.now()); phone.tick(); } else void app.flush();
+  });
   window.addEventListener('pageshow', resume);
   document.addEventListener('resume', resume);
   window.addEventListener('pagehide', () => { void app.flush(); });

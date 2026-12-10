@@ -10,6 +10,7 @@ import {
 } from './model.ts';
 import { estimateMinutes, exerciseKey, homeOrder, lastTime, plannedRoutine, weekProgress } from './plan.ts';
 import { STARTERS, copyStarter } from './starters.ts';
+import { parseRoutineText } from './parser.ts';
 import { exportDocument, parseImport } from './storage.ts';
 import { SOURCE_REPO, VERSION } from './version.ts';
 import { doneSteps, firstOpenStep, restRemaining, stepInfo } from './workout.ts';
@@ -22,6 +23,8 @@ interface Editor {
   draft: Routine;
   isNew: boolean;
   problems: string[];
+  /** Assumptions made when reading pasted text, shown until the user saves. */
+  notes?: string[];
 }
 
 export interface PhoneOptions {
@@ -45,6 +48,8 @@ export function mountPhone(root: HTMLElement, app: App, options: PhoneOptions): 
   let importCandidate: Data | null = null;
   let importStatus = '';
   let rawShown = false;
+  let pasteText = '';
+  let pasteProblems: string[] = [];
   /** A history edit saves in place; redrawing would drop the "Saved" note and the keyboard focus. */
   let quietChange = false;
 
@@ -263,7 +268,29 @@ export function mountPhone(root: HTMLElement, app: App, options: PhoneOptions): 
           el('div', { class: 'routine-head' }, el('h3', {}, starter.name), el('p', { class: 'muted' }, starter.summary)),
           button('Add a copy', () => update(d => ({ ...d, routines: [...d.routines, copyStarter(starter, d.settings.unit, uniqueName(starter.name))] })),
             '', full ? { disabled: 'true' } : { 'aria-label': `Add a copy of ${starter.name}` }))))),
+      pasteCard(full),
     ];
+  }
+
+  function pasteCard(full: boolean): HTMLElement {
+    const area = el('textarea', { rows: 6, id: 'paste-text', 'aria-label': 'Routine text',
+      placeholder: 'Upper body\nBench press: 3x8 @ 40kg, rest 2 min\nPull-ups: 3 sets of 6\nLunges: 3x10 each side @ 10kg\nPlank: 2 x 45 seconds', value: pasteText });
+    area.addEventListener('input', () => { pasteText = area.value; });
+    return card('Paste a routine',
+      el('p', { class: 'muted' }, 'One exercise per line: name, then sets x reps or seconds, an optional @ weight, "each side" and "rest 90s". A first line without sets becomes the name.'),
+      area,
+      el('div', { class: 'row' }, button('Read routine', () => {
+        const result = parseRoutineText(pasteText, app.data.settings);
+        pasteProblems = result.problems;
+        if (result.routine) {
+          result.routine.name = uniqueName(result.routine.name);
+          editor = { draft: result.routine, isNew: true, problems: [], notes: result.warnings };
+          pasteText = '';
+          window.scrollTo(0, 0);
+        }
+        render();
+      }, '', full ? { disabled: 'true', id: 'read-paste' } : { id: 'read-paste' })),
+      pasteProblems.length ? el('ul', { class: 'problems', role: 'alert' }, ...pasteProblems.map(p => el('li', {}, p))) : null);
   }
 
   function numberInput(value: number | null, attrs: Record<string, string | number>, onValue: (v: number | null) => void): HTMLInputElement {
@@ -326,6 +353,7 @@ export function mountPhone(root: HTMLElement, app: App, options: PhoneOptions): 
       render();
     };
     return [card(state.isNew ? 'New routine' : 'Edit routine',
+      state.notes?.length ? el('div', { class: 'warn' }, el('p', {}, 'Read from your text. Check these before saving:'), el('ul', {}, ...state.notes.slice(0, 8).map(p => el('li', {}, p)))) : null,
       field('Routine name', name),
       ...state.draft.exercises.map((exercise, i) => exerciseEditor(state, exercise, i)),
       el('div', { class: 'row' }, button('Add exercise', () => { state.draft.exercises.push(newExercise(app.data.settings)); render(); }, '',

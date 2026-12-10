@@ -4,7 +4,7 @@ import { renderDigits } from './digits.ts';
 import { DOT, clockText, dayText, minutesText, plural, targetText, loggedText } from './format.ts';
 import { REST_PAGE, STANDARD_PAGE, fitSlot, type PageSpec } from './layout.ts';
 import type { Data, Session } from './model.ts';
-import { estimateMinutes, homeOrder, lastSetFor, lastTime, plannedRoutine, weekProgress, type LastTime } from './plan.ts';
+import { doneToday, estimateMinutes, homeOrder, lastSetFor, lastTime, plannedRoutine, weekProgress, type LastTime } from './plan.ts';
 import { doneSteps, firstOpenStep, restRemaining, stepInfo, type Active } from './workout.ts';
 import { stepCount } from './plan.ts';
 
@@ -77,7 +77,8 @@ function homeFrame(data: Data, index: number, now: number): Frame {
   const planned = plannedRoutine(data, now);
   const isToday = planned?.id === routine.id;
   const summary = `${plural(routine.exercises.length, 'exercise')} ${DOT} about ${estimateMinutes(routine)} min`;
-  const context = isToday ? '' : planned ? `Today's plan: ${planned.name}` : 'Nothing planned today';
+  const context = doneToday(data.history, routine.id, now) ? 'Done today. Press to go again.'
+    : isToday ? '' : planned ? `Today's plan: ${planned.name}` : 'Nothing planned today';
   return frame(STANDARD_PAGE, 'WORKOUT GLASS', status,
     [isToday ? `Today: ${routine.name}` : routine.name, summary, context, '', `${order.length > 1 ? `${i + 1}/${order.length}  ` : ''}▶ Press to start`],
     order.length > 1 ? 'Swipe: other routine  ·  Double press: exit' : 'Double press: exit');

@@ -137,6 +137,18 @@ test('long press logs actual reps; repeated image failures fall back to a text c
   assert.match(f.body(), /^Rest 0:59/);
 });
 
+test('a storage read that fails shows a message on the glasses and blocks writes', async () => {
+  const f = fakePlatform();
+  f.platform.read = async () => { throw new Error('bridge unavailable'); };
+  const app = new App(f.platform);
+  await assert.rejects(app.load(MONDAY_9AM), /bridge unavailable/);
+  app.failLoad('Reading saved data failed: bridge unavailable', MONDAY_9AM);
+  assert.equal(f.head(), 'WORKOUT GLASS');
+  assert.match(f.body(), /^Saved data could not be read/);
+  assert.throws(() => app.setData(app.data), /unreadable/);
+  assert.equal(f.store.size, 0);
+});
+
 test('editing a logged set in history is saved', async () => {
   const f = fakePlatform({ [DATA_KEY]: encodeData(sampleData()) });
   const app = new App(f.platform);

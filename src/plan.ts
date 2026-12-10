@@ -58,6 +58,13 @@ function previousWeek(start: number): number {
   return date.getTime();
 }
 
+/** True when a session of this routine started on the local calendar day of 
+ow. */
+export function doneToday(history: readonly Session[], routineId: string, now: number): boolean {
+  const day = new Date(now).toDateString();
+  return history.some(s => s.routineId === routineId && new Date(s.startedAt).toDateString() === day);
+}
+
 export function sessionsInWeek(history: readonly Session[], start: number): number {
   const date = new Date(start);
   date.setDate(date.getDate() + 7);

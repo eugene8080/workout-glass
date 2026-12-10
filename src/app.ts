@@ -94,6 +94,15 @@ export class App {
     this.render(now);
   }
 
+  /** Storage could not be read at all (not merely invalid): block writes and say so on the glasses. */
+  failLoad(message: string, now: number): void {
+    this.loadProblems = [message];
+    this.unreadableData = null;
+    this.view = { kind: 'message', title: 'WORKOUT GLASS', lines: ['Saved data could not be read.', 'Close and reopen Workout Glass.', 'Your data was not changed.'] };
+    this.emit('view');
+    this.render(now);
+  }
+
   setData(next: Data): void {
     if (this.dataLocked) throw new Error('Saved data is unreadable; restore a backup or start over first');
     this.data = next;
@@ -215,7 +224,7 @@ export class App {
         else this.render(now);
         return;
       case 'finish':
-        if (action === 'press') this.home(now);
+        if (action === 'press' || action === 'up' || action === 'down') this.home(now);
         else if (action === 'double') void this.exit();
         return;
       case 'home': {

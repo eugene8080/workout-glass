@@ -125,6 +125,19 @@ async function steps(page, scheme) {
     assert.equal((await stored(page)).routines.length, 2);
     result.checks.push('add starter copy, validate, edit, reorder and delete routines; names render as text');
 
+    // Paste a routine: read, review the assumptions in the editor, save.
+    await page.fill('#paste-text', 'Upper body\nBench press: 3x8 @ 40kg, rest 2 min\nPull-ups 3 sets of 6\nLunges: 3x10 each side @ 10kg\nPlank: 2 x 45 seconds\nFarmer carry');
+    await page.click('#read-paste');
+    await page.getByText('Read from your text. Check these before saving:').waitFor();
+    await noOverflow(page, 'pasted routine editor');
+    await page.screenshot({ path: `${shots}/light-paste-review.png`, fullPage: true });
+    await page.click('#save-routine');
+    const pasted = (await stored(page)).routines.at(-1);
+    assert.equal(pasted.name, 'Upper body');
+    assert.deepEqual(pasted.exercises.map(e => [e.name, e.sets, e.target, e.weight, e.eachSide]),
+      [['Bench press', 3, 8, 40, false], ['Pull-ups', 3, 6, null, false], ['Lunges', 3, 10, 10, true], ['Plank', 2, 45, null, false], ['Farmer carry', 3, 10, null, false]]);
+    result.checks.push('paste a routine as text, review the assumptions, save');
+
     // Plan: assign Tuesday.
     await page.click('[data-tab="plan"]');
     const firstId = (await stored(page)).routines[0].id;
