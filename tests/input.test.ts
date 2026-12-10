@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toAction } from '../src/input.ts';
+import { toAction } from '../src/glass/input.ts';
 
 test('text-container routing: presses on sysEvent, swipes on textEvent, zero values omitted', () => {
   assert.equal(toAction({ sysEvent: {} }), 'press', 'missing eventType inside sysEvent is CLICK_EVENT');

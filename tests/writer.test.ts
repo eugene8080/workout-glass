@@ -1,106 +1,43 @@
+// The glasses display writer, from Workout Glass 0.2.1 (tests adapted from its g2/tests/writer.test.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NativeWriter, StateWriter, type NativeTransport } from '../src/writer.ts';
-import { REST_PAGE, STANDARD_PAGE } from '../src/layout.ts';
-import type { Frame } from '../src/screens.ts';
+import { MIN_INTERVAL_MS, NativeWriter } from '../src/glass/writer.ts';
 
 function deferred() { let resolve!: () => void; const promise = new Promise<void>(r => { resolve = r; }); return { promise, resolve }; }
 
-const standard = (body: string, head = 'H'): Frame => ({ page: STANDARD_PAGE, texts: [head, 'S', body, 'F'], image: null });
-const rest = (clock: string): Frame => ({ page: REST_PAGE, texts: ['REST', 'S', 'Next', 'F'], image: { key: clock, pixels: () => new Uint8Array(4) } });
-
-function recorder(options: { gate?: Promise<void>; failText?: () => boolean } = {}) {
-  const calls: string[] = [];
-  const transport: NativeTransport = {
-    async mount(frame) { calls.push(`mount ${frame.page.kind} ${frame.texts[2]}${frame.image ? ' ' + frame.image.key : ''}`); await options.gate; },
-    async updateText(frame, i) { if (options.failText?.()) throw new Error('rejected'); calls.push(`text ${i} ${frame.texts[i]}`); },
-    async updateImage(frame) { calls.push(`image ${frame.image!.key}`); },
-  };
-  return { calls, transport };
-}
-
-test('first frame mounts; same layout sends only changed containers and changed images', async () => {
-  const { calls, transport } = recorder();
-  let acks = 0;
-  const writer = new NativeWriter(transport, () => acks++, e => { throw e; });
-  writer.request(standard('a'));
-  await writer.settle();
-  writer.request(standard('b'));
-  await writer.settle();
-  writer.request(standard('b'));          // unchanged: no call at all
-  await writer.settle();
-  writer.request(rest('0:59'));            // layout change: rebuild with image
-  await writer.settle();
-  writer.request(rest('0:58'));            // same layout: image only
-  await writer.settle();
-  assert.deepEqual(calls, ['mount standard a', 'text 2 b', 'mount rest Next 0:59', 'image 0:58']);
-  assert.equal(acks, 4);
+test('slow native writes serialize and discard superseded frames instead of replaying a stale countdown', async () => {
+  const pending = deferred(); const calls: string[] = []; let acks = 0;
+  const writer = new NativeWriter({ mount: async c => { calls.push(c); await pending.promise; }, update: async c => { calls.push(c); } }, () => acks++, e => { throw e; });
+  const first = writer.tick('30:00', 0);
+  assert.equal(await writer.tick('29:59', 1000), false);
+  assert.equal(await writer.tick('29:58', 2000), false);
+  assert.deepEqual(calls, ['30:00']);
+  pending.resolve(); await first;
+  await writer.tick('29:57', 3000);
+  assert.deepEqual(calls, ['30:00', '29:57']); assert.equal(acks, 2);
+  assert.equal(await writer.tick('29:57', 4500), false, 'unchanged text is not resent');
 });
 
-test('a slow write never builds a backlog: only the latest frame follows it', async () => {
-  const gate = deferred();
-  const { calls, transport } = recorder({ gate: gate.promise });
-  const writer = new NativeWriter(transport, () => {}, e => { throw e; });
-  writer.request(standard('first'));
-  for (const body of ['2', '3', '4', 'latest']) writer.request(standard(body));
-  gate.resolve();
-  await writer.settle();
-  assert.deepEqual(calls, ['mount standard first', 'text 2 latest']);
+test('rejected update remounts the current frame on the next second; a failure is not an acknowledgement', async () => {
+  const calls: string[] = []; let acks = 0; let failures = 0;
+  const writer = new NativeWriter({ mount: async c => { calls.push(`mount ${c}`); }, update: async () => { throw new Error('Bluetooth unavailable'); } }, () => acks++, () => failures++);
+  await writer.tick('first', 0); await writer.tick('rejected', 1000); await writer.tick('current', 2000);
+  assert.deepEqual(calls, ['mount first', 'mount current']);
+  assert.equal(acks, 2); assert.equal(failures, 1);
 });
 
-test('a rejected update forgets the page and the next frame remounts', async () => {
-  let fail = true;
-  const { calls, transport } = recorder({ failText: () => { const f = fail; fail = false; return f; } });
-  let failures = 0;
-  const writer = new NativeWriter(transport, () => {}, () => failures++);
-  writer.request(standard('a'));
-  await writer.settle();
-  writer.request(standard('b'));
-  await writer.settle();
-  writer.request(standard('b'));
-  await writer.settle();
-  assert.equal(failures, 1);
-  assert.deepEqual(calls, ['mount standard a', 'mount standard b']);
+test('reconnect invalidation during an in-flight write requires a fresh page mount', async () => {
+  const pending = deferred(); const calls: string[] = [];
+  const writer = new NativeWriter({ mount: async c => { calls.push(`mount ${c}`); await pending.promise; }, update: async c => { calls.push(`update ${c}`); } }, () => {}, e => { throw e; });
+  const first = writer.tick('old', 0); writer.invalidate(); pending.resolve(); await first;
+  await writer.tick('after reconnect', 1000);
+  assert.deepEqual(calls, ['mount old', 'mount after reconnect']);
 });
 
-test('invalidate during an in-flight mount forces a fresh mount', async () => {
-  const gate = deferred();
-  const { calls, transport } = recorder({ gate: gate.promise });
-  const writer = new NativeWriter(transport, () => {}, e => { throw e; });
-  writer.request(standard('old'));
-  writer.invalidate();
-  gate.resolve();
-  await writer.settle();
-  writer.request(standard('old'));
-  await writer.settle();
-  assert.deepEqual(calls, ['mount standard old', 'mount standard old']);
-});
-
-test('storage writer keeps one write in flight and only the latest pending snapshot', async () => {
-  const pending = deferred(); const values: string[] = [];
-  const writer = new StateWriter(async raw => { values.push(raw); if (values.length === 1) await pending.promise; });
-  writer.enqueue('old'); writer.enqueue('superseded'); const saved = writer.save('latest');
-  assert.deepEqual(values, ['old']);
-  pending.resolve(); await saved;
-  assert.deepEqual(values, ['old', 'latest']);
-  await writer.flush();
-});
-
-test('a stalled storage write holds one pending snapshot however many changes arrive', () => {
-  const never = deferred(); let writes = 0;
-  const writer = new StateWriter(async () => { writes++; await never.promise; });
-  writer.enqueue('stalled');
-  for (let i = 0; i < 10_000; i++) writer.enqueue(`change ${i}`);
-  assert.deepEqual(writer.status, { pending: 1, inFlight: 1, waiters: 0, acknowledged: 0 });
-  assert.equal(writes, 1);
-});
-
-test('a rejected storage write is reported and a later save retries the current state', async () => {
-  const values: string[] = []; let reject = true; const errors: unknown[] = [];
-  const writer = new StateWriter(async raw => { values.push(raw); if (reject) throw new Error('full'); }, e => errors.push(e));
-  await assert.rejects(writer.save('a'), /full/);
-  reject = false;
-  await writer.save('b');
-  assert.deepEqual(values, ['a', 'b']);
-  assert.equal(errors.filter(Boolean).length, 1);
+test('waitMs tells the loop when the next write is allowed', async () => {
+  const writer = new NativeWriter({ mount: async () => {}, update: async () => {} }, () => {}, e => { throw e; });
+  assert.equal(writer.waitMs(0), 0);
+  await writer.tick('a', 100);
+  assert.equal(writer.waitMs(400), MIN_INTERVAL_MS - 300);
+  assert.equal(writer.waitMs(1100), 0);
 });

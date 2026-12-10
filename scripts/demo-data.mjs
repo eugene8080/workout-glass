@@ -1,56 +1,77 @@
-// Synthetic demo data for simulator screenshots: invented routines and numbers, dated relative to now.
-import { STARTERS, copyStarter } from '../src/starters.ts';
-import { emptyData } from '../src/model.ts';
-import { weekStart, weekdayIndex } from '../src/plan.ts';
-import { exportDocument } from '../src/storage.ts';
+// Synthetic workout history for the checks, the look comparison and the store screenshots. Every name and
+// number is invented. Sessions use the starter program (Full body A on Mondays, Full body B on Thursdays)
+// for the six weeks before `today`, in the document shape both the original app and the port read.
+import { DEFAULT_PROGRAM_TEXT } from '../src/phone/default-program.js';
 
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const set = (side, weight, reps, done = true, extra = {}) => ({ side, weight, reps, seconds: null, done, ...extra });
+const hold = (side, seconds) => ({ side, weight: null, reps: null, seconds, done: true });
+const bar = { type: 'standard', weight: 20, perSide: false };
+const barSets = (total, reps, n) => Array.from({ length: n }, () => set(null, total, reps, true, { plates: total - 20 }));
+const sided = (weight, reps, n) => Array.from({ length: n * 2 }, (_, i) => set(i % 2 ? 'R' : 'L', weight, reps));
 
-/** Logged sets for one past session of a routine, a little lighter than today's targets. */
-function pastSets(routine, startedAt) {
-  const sets = [];
-  let at = startedAt;
-  routine.exercises.forEach((exercise, exerciseIndex) => {
-    const steps = exercise.sets * (exercise.eachSide ? 2 : 1);
-    for (let step = 0; step < steps; step++) {
-      at += 90_000;
-      sets.push({
-        exerciseIndex, step, exercise: exercise.name,
-        set: exercise.eachSide ? Math.floor(step / 2) + 1 : step + 1,
-        side: exercise.eachSide ? (step % 2 ? 'R' : 'L') : null,
-        mode: exercise.mode,
-        reps: exercise.mode === 'reps' ? exercise.target : null,
-        seconds: exercise.mode === 'seconds' ? exercise.target : null,
-        weight: exercise.weight === null ? null : Math.max(0, exercise.weight - 2),
-        unit: exercise.unit, at,
-      });
-    }
-  });
-  return { sets, finishedAt: at + 60_000 };
+function fullBodyA(week) {
+  return {
+    'back-squat': { name: 'Back squat', unit: 'kg', bar, sets: barSets(60 + week * 2.5, 5, 3) },
+    'bench-press': { name: 'Bench press', unit: 'kg', bar, sets: barSets(40 + week * 2.5, 8, 3) },
+    'bent-over-row': { name: 'Bent-over row', unit: 'kg', bar, sets: barSets(40 + week * 2.5, 8, 3) },
+    plank: { name: 'Plank', unit: 'kg', sets: [hold(null, 30), hold(null, 30), hold(null, 35)] },
+    bike: { name: 'Bike', unit: 'kg', sets: [hold(null, 600)] },
+  };
 }
 
-export function demoBackup(now = Date.now()) {
-  const [a, b, quick] = STARTERS.map(s => copyStarter(s, 'kg'));
-  const plan = [null, null, null, null, null, null, null];
-  // Today runs Full body A, so the home screen reads "Today: Full body A".
-  const today = weekdayIndex(now);
-  plan[today] = a.id;
-  plan[(today + 2) % 7] = b.id;
-  plan[(today + 4) % 7] = a.id;
-  const history = [];
-  const add = (routine, startedAt, n) => {
-    const { sets, finishedAt } = pastSets(routine, startedAt);
-    history.push({ id: `wk-demo${n}`, routineId: routine.id, routineName: routine.name, startedAt, finishedAt, sets });
+function fullBodyB(week) {
+  return {
+    'romanian-deadlift': { name: 'Romanian deadlift', unit: 'kg', bar, sets: barSets(50 + week * 2.5, 8, 3), pain: week === 2 ? 2 : undefined },
+    'overhead-press': { name: 'Overhead press', unit: 'kg', bar, sets: barSets(25 + week, 8, 3) },
+    'bulgarian-split-squat': { name: 'Bulgarian split squat', unit: 'kg', sets: sided(10 + week, 8, 3).map((s, i) => (s.side === 'R' && i === 5 ? { ...s, reps: 7 } : s)) },
+    'single-leg-calf-raise': { name: 'Single-leg calf raise', unit: 'kg', sets: sided(null, 12, 2) },
+    'side-plank': { name: 'Side plank', unit: 'kg', sets: [hold('L', 30), hold('R', 30), hold('L', 30), hold('R', 25)] },
+    'wall-sit': { name: 'Wall sit', unit: 'kg', sets: [hold(null, 45), hold(null, 45), hold(null, 40)] },
   };
-  // Two earlier weeks on target (3 each), and one session earlier this week: "Week 1/3", streak 2.
-  const thisWeek = weekStart(now);
-  let n = 0;
-  for (const weeksAgo of [2, 1]) {
-    for (const day of [0, 2, 4]) add(day === 2 ? b : a, thisWeek - weeksAgo * 7 * DAY + day * DAY + 18 * HOUR, ++n);
+}
+
+/** { programText, sessions } with six weeks of history before today. */
+export function demoData(today = new Date()) {
+  const sessions = {};
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  for (let week = 0; week < 6; week++) {
+    for (const [weekday, dayId, build] of [[1, 'mon', fullBodyA], [4, 'thu', fullBodyB]]) {
+      const d = new Date(start);
+      d.setDate(d.getDate() - ((d.getDay() - weekday + 7) % 7) - (5 - week) * 7);
+      if (iso(d) >= iso(start)) continue;
+      const date = iso(d);
+      const exercises = build(week);
+      for (const log of Object.values(exercises)) if (log.pain === undefined) delete log.pain;
+      sessions[`${date}_${dayId}`] = { id: `${date}_${dayId}`, date, dayId, updatedAt: d.getTime() + 3_600_000, exercises };
+      if (dayId === 'mon') {
+        sessions[`${date}_body`] = { id: `${date}_body`, date, dayId: 'body', bodyWeight: 78.4 - week * 0.3, unit: 'kg', exercises: {}, updatedAt: d.getTime() };
+      }
+    }
   }
-  const earlier = now - thisWeek > 30 * HOUR ? now - DAY - 2 * HOUR : now - 3 * HOUR;
-  add(b, earlier, ++n);
-  const data = { ...emptyData(), routines: [a, b, quick], plan, history };
-  return exportDocument(data, now, 'demo');
+  return { programText: DEFAULT_PROGRAM_TEXT, programUpdatedAt: start.getTime() - 50 * 864e5, sessions, media: {}, prefs: { unit: 'kg', rest: 90, viewUnit: null, painLimit: 3 } };
+}
+
+/** localStorage entries for the port's browser preview (the same layout as the Even app storage). */
+export function portStorage(data, appearance = { mode: 'light', style: 'mono' }) {
+  const months = {};
+  for (const [id, s] of Object.entries(data.sessions)) (months[id.slice(0, 7)] ??= {})[id] = s;
+  return {
+    'wg:meta': JSON.stringify({ app: 'workout-glass', schema: 1, generation: 1, months: Object.keys(months).sort(), updatedAt: 1 }),
+    'wg:1:program': JSON.stringify({ text: data.programText, updatedAt: data.programUpdatedAt }),
+    'wg:1:prefs': JSON.stringify({ ...data.prefs, updatedAt: 1 }),
+    'wg:1:media': JSON.stringify({}),
+    ...Object.fromEntries(Object.entries(months).map(([m, bucket]) => [`wg:1:s:${m}`, JSON.stringify(bucket)])),
+    'wg:device': JSON.stringify({ appearance }),
+  };
+}
+
+/** localStorage entries for the original app in its local mode (no API). */
+export function originalStorage(data, appearance = { mode: 'light', style: 'mono' }) {
+  return {
+    'workout-app:v1': JSON.stringify({ programText: data.programText, programUpdatedAt: data.programUpdatedAt, sessions: data.sessions, media: {}, prefs: null, phases: null }),
+    'workout-app:prefs': JSON.stringify({ unit: 'kg', rest: 90, viewUnit: null, painLimit: 3, bfr: false }),
+    'wl.appearance': JSON.stringify(appearance),
+  };
 }

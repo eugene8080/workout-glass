@@ -1,0 +1,125 @@
+// Glasses-only check page for the Even Hub simulator. It runs the real glasses modules (src/glass: loop,
+// input, panels, native transport, writer) against a small synthetic workout, so scripts/check-simulator.mjs
+// can test drawing, gestures, timers and the exit before the full app is wired in. It is not shipped:
+// `npm run build` and `npm run pack` do not include it.
+//
+// The press and swipe rules here mirror the app's (see README, "Glasses gestures"); rests are 5 s and
+// holds 4 s so a simulator run takes seconds. All names and numbers are invented.
+import { waitForEvenAppBridge } from '@evenrealities/even_hub_sdk';
+import { GlassLoop, exitWithDialog, type GlassSource } from '../../src/glass/loop.ts';
+import { NativeWriter } from '../../src/glass/writer.ts';
+import { nativeTransport } from '../../src/glass/native.ts';
+import { workoutPanels, type Selection, type Snapshot, type Timer } from '../../src/glass/panels.ts';
+import type { RawEvent } from '../../src/glass/input.ts';
+
+const REST_MS = 5_000;
+const HOLD_S = 4;
+type Kind = Selection['kind'];
+type WorkSet = { side: 'L' | 'R' | null; done: boolean };
+type Exercise = { id: string; name: string; kind: Kind; reps: number | null; seconds: number | null; weight: number | null; sets: WorkSet[] };
+
+const sided = (n: number): WorkSet[] => Array.from({ length: n * 2 }, (_, i) => ({ side: i % 2 ? 'R' : 'L', done: false }));
+const plain = (n: number): WorkSet[] => Array.from({ length: n }, () => ({ side: null, done: false }));
+const exercises: Exercise[] = [
+  { id: 'goblet-squat', name: 'Goblet squat', kind: 'reps', reps: 10, seconds: null, weight: 16, sets: plain(2) },
+  { id: 'side-plank', name: 'Side plank', kind: 'hold', reps: null, seconds: HOLD_S, weight: null, sets: sided(1) },
+  { id: 'split-squat', name: 'Bulgarian split squat', kind: 'reps', reps: 8, seconds: null, weight: 10, sets: sided(1) },
+];
+const snapshot: Snapshot = { gym: null, selection: null, timers: [] };
+let index = 0;
+let presses = 0;
+const listeners = new Set<() => void>();
+const changed = (): void => { select(); for (const fn of listeners) fn(); };
+
+const keyOf = (set: WorkSet): Timer['key'] => set.side ?? 'both';
+const nextUndone = (ex: Exercise): number => ex.sets.findIndex(s => !s.done);
+const allDone = (): boolean => exercises.every(ex => ex.sets.every(s => s.done));
+
+function select(): void {
+  const ex = exercises[index];
+  let i = nextUndone(ex);
+  if (i < 0) i = ex.sets.length - 1;
+  const set = ex.sets[i];
+  const same = ex.sets.filter(s => s.side === set.side);
+  snapshot.selection = {
+    sessionId: '2026-12-10_thu', workout: 'Check workout', exerciseId: ex.id, name: ex.name,
+    setNumber: same.indexOf(set) + 1, setCount: same.length, side: set.side, completed: set.done, kind: ex.kind,
+    target: { reps: ex.reps, seconds: ex.seconds, weight: ex.weight, unit: ex.weight ? 'kg' : null },
+    logged: { reps: set.done ? ex.reps : null, seconds: set.done ? ex.seconds : null, weight: ex.weight, unit: ex.weight ? 'kg' : null },
+    next: exercises[index + 1]?.name ?? null,
+  };
+}
+
+function setTimer(timer: Timer | null, key: Timer['key']): void {
+  snapshot.timers = snapshot.timers.filter(t => t.key !== key);
+  if (timer) snapshot.timers = [...snapshot.timers, timer].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function finishSet(ex: Exercise, set: WorkSet, at: number): void {
+  set.done = true;
+  const more = ex.sets.some(s => !s.done && s.side === set.side);
+  setTimer(more ? { key: keyOf(set), exerciseId: ex.id, name: ex.name, setNumber: 1, holdUntil: null, restUntil: at + REST_MS } : null, keyOf(set));
+}
+
+const source: GlassSource = {
+  panels: now => workoutPanels(snapshot, now, { allDone: allDone() }),
+  press() {
+    presses++;
+    const now = Date.now();
+    if (allDone()) {
+      if (snapshot.gym && snapshot.gym.finishedAt === null) { snapshot.gym = { ...snapshot.gym, finishedAt: now }; snapshot.timers = []; }
+      changed();
+      return;
+    }
+    const ex = exercises[index];
+    const i = nextUndone(ex);
+    if (i < 0) { index = exercises.findIndex(e => nextUndone(e) >= 0); changed(); return; }
+    snapshot.gym ??= { startedAt: now, finishedAt: null };
+    const set = ex.sets[i];
+    const live = snapshot.timers.find(t => t.key === keyOf(set));
+    if (live?.holdUntil && now < live.holdUntil) finishSet(ex, set, now);          // end the hold early
+    else if (live?.restUntil && now < live.restUntil) setTimer(null, keyOf(set));   // skip the rest
+    else if (ex.kind === 'hold') setTimer({ key: keyOf(set), exerciseId: ex.id, name: ex.name, setNumber: 1, holdUntil: now + HOLD_S * 1000, restUntil: null }, keyOf(set));
+    else finishSet(ex, set, now);
+    changed();
+  },
+  swipe(direction) {
+    index = Math.max(0, Math.min(exercises.length - 1, index + direction));
+    changed();
+  },
+  subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+};
+
+/** On each tick: a hold whose countdown ended ticks its set and starts the rest, as the app does. */
+function onTick(now: number): void {
+  for (const timer of snapshot.timers) {
+    if (timer.holdUntil === null || now < timer.holdUntil) continue;
+    const ex = exercises.find(e => e.id === timer.exerciseId)!;
+    const set = ex.sets.find(s => !s.done && keyOf(s) === timer.key);
+    if (set) { finishSet(ex, set, timer.holdUntil); changed(); }
+  }
+  render();
+}
+
+const status = document.getElementById('status')!;
+function render(): void {
+  status.textContent = JSON.stringify({ index, presses, allDone: allDone(), gym: snapshot.gym, timers: snapshot.timers.map(t => t.key),
+    sets: exercises.map(e => e.sets.map(s => (s.done ? 1 : 0)).join('')) });
+}
+
+async function boot(): Promise<void> {
+  select();
+  const bridge = await waitForEvenAppBridge();
+  let acks = 0;
+  const writer = new NativeWriter(nativeTransport(bridge), () => { acks++; }, error => console.error('display', error));
+  const loop = new GlassLoop({ source, writer, exit: exitWithDialog(bridge), onTick, log: (kind, detail) => console.info('[harness]', kind, detail ?? '') });
+  bridge.onEvenHubEvent(event => { loop.handle(event as unknown as RawEvent); });
+  loop.start();
+  (window as unknown as { __wg: unknown }).__wg = {
+    state: () => ({ index, presses, allDone: allDone(), acks, ticks: loop.ticks, snapshot: structuredClone(snapshot),
+      sets: exercises.map(e => e.sets.map(s => s.done)) }),
+  };
+  render();
+}
+
+void boot().catch(error => { status.textContent = `Start failed: ${error instanceof Error ? error.message : String(error)}`; });
