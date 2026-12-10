@@ -48,8 +48,11 @@ Deadline: published on Even Hub before 2026-12-20 16:00 UTC. Review takes 2 or m
   icon. Open question: the review checklist asks for an icon *foreground and background*; the CLI takes one
   24 × 24 PNG. `evenhub create` accepted that PNG as the icon (2026-12-10). Check the portal's icon fields
   before submitting. Waits on: Eugene.
-- [ ] Make this GitHub repo public after a private-data check, add the Even Hub link to `README.md`, and attach
-  each public `.ehpk` to a GitHub release. Waits on: coordinator.
+- [x] 2026-12-10: this GitHub repo was made public. Before that, the coordinator scanned the tracked files, all
+  commit messages, the PR titles, bodies and comments, and the remote branches. The scan covered emails, local
+  paths, private hostnames and IPs, and health terms. It found nothing.
+- [ ] After Even Hub publishes 1.0.0: add the store link to `README.md`, and attach the published `.ehpk` to a
+  GitHub release `v1.0.0`. Betas stay off GitHub. Waits on: Even's approval and Eugene's Publish.
 - [ ] Eugene submits in the Dev Portal by about 2026-12-16, then publishes after approval.
 
 ### Defaults chosen in v1.0.0 (2026-12-10; change if wrong)
