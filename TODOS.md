@@ -1,11 +1,61 @@
 # TODOS
 
+Updated: 2026-12-10 (UTC).
+
 ## v1.0.0 for the Even Hub "Daily Utility" contest, track Routines (opened 2026-12-10 UTC)
 
-- [ ] Build the standalone app: routines on the phone, set-by-set run with rest timer on the glasses, local
-  history. No network permission.
-- [ ] Beta on Even Hub for Eugene to test on his G2 (needs his OK for the upload).
-- [ ] Store listing: description, Routines track text, icon, simulator screenshots, privacy text.
-- [ ] Eugene submits in the Dev Portal by about 2026-12-16, then publishes after approval. Deadline: published
-  before 2026-12-20 16:00 UTC.
-- [ ] Make this GitHub repo public after a private-data check, and attach each public `.ehpk` to a GitHub release.
+Deadline: published on Even Hub before 2026-12-20 16:00 UTC. Review takes 2 or more days, so submit by about
+2026-12-16.
+
+### Done
+
+- [x] 2026-12-10: standalone app built on branch `eugene8080/standalone-v1` (PR to `main`). Package
+  `com.eugene8080.workoutglass`, name `Workout Glass`, version 1.0.0, SDK 0.0.16, `"permissions": []`.
+  - Glasses: home (today's routine, swipe to change, double press = `shutDownPageContainer(1)`), set, rest with
+    large digits, GO, menu (Resume / End workout / Close app), long-press "log actual reps", finish.
+  - Phone: routines editor, three starter routines, paste a routine as text, week plan, history with set edits,
+    last time, weekly target and streak, backup copy/download, validated restore, settings, footer.
+  - Checks: `npm test` (unit tests), `npm run test:phone` (390 px, light and dark), `npm run test:simulator`
+    (glasses flow, store screenshots), `npm run icon`, `npm run pack`.
+- [x] 2026-12-10: store material in `store/listing.md`, `store/icon/`, `store/screenshots/` (synthetic data).
+
+### Open
+
+- [ ] Beta upload of 1.0.0 to Even Hub. Waits on: Eugene's OK, then the coordinator runs `evenhub create` /
+  `upload` / `promote --to beta` with `.local/workout-glass-1.0.0.ehpk` (hash in the PR).
+- [ ] Beta test on Eugene's G2 (installed beta, not QR). Waits on: Eugene. Check:
+  1. Phone locked, Even app in the background: start a workout from the glasses, do two sets with a 60 s rest;
+     the countdown runs and GO appears. Then lock for 5 minutes and check the app is still where it was.
+  2. The large rest digits update every second on hardware (they are a 208 × 64 image sent once a second;
+     after 3 failed sends the app falls back to a text countdown).
+  3. Text near the right edge is not clipped (0.2.x inset kept: nothing drawn in the last 8 px).
+  4. Double press on the home screen shows the system exit dialog, and the phone page closes after exit.
+  5. Long press on a set opens "Log actual" (the OS may keep tap-then-long-press for its own menu).
+  6. The R1 ring gives the same gestures.
+  7. Close the app mid-rest from the menu, reopen: the workout resumes with the same end time.
+- [ ] Dev Portal listing: name, tagline, description, Routines text, privacy, permissions (none), screenshots,
+  icon. Open question: the review checklist asks for an icon *foreground and background*; the CLI takes one
+  24 × 24 PNG. Check the portal's icon fields when creating the app. Waits on: coordinator / Eugene.
+- [ ] Make this GitHub repo public after a private-data check, add the Even Hub link to `README.md`, and attach
+  each public `.ehpk` to a GitHub release. Waits on: coordinator.
+- [ ] Eugene submits in the Dev Portal by about 2026-12-16, then publishes after approval.
+
+### Defaults chosen in v1.0.0 (2026-12-10; change if wrong)
+
+- "Each side" exercises: left then right with no rest between, then the exercise's rest.
+- Timed holds: press logs the target seconds; there is no hold countdown on the glasses.
+- First run: copies of "Full body A" and "Full body B", planned Monday, Wednesday (B) and Friday, so the glasses
+  can run a workout before any setup. The user can edit or delete them.
+- Weeks start on Monday, in the phone's time zone. The streak counts consecutive weeks on target, including
+  this week once it reaches the target.
+- A workout left idle for more than 30 minutes stops its clock at the last activity when it is ended.
+- The workout menu has "Close app" (calls `shutDownPageContainer(1)`, the pattern the review guide cites for
+  Chess). The workout is kept and resumes on the next launch.
+- Uninstall: the listing says uninstalling removes the data, based on the Even Hub FAQ (app storage is per
+  package and cleared on uninstall). Not tested on a phone.
+
+### Not in v1.0.0
+
+- No hold countdown, no supersets or circuits, no rest-pause or drop-set logic.
+- English only.
+- No phone notifications or Dashboard widget.

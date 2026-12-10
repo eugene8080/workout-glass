@@ -1,0 +1,32 @@
+{
+  "name": "workout-glass",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Run a gym routine set by set on Even Realities G2 glasses, with a rest timer. Data stays on the phone.",
+  "license": "MIT",
+  "repository": "github:eugene8080/workout-glass",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5190 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5190 --strictPort",
+    "test": "node --test tests/*.test.ts",
+    "test:phone": "node scripts/check-phone.mjs",
+    "test:simulator": "node scripts/check-simulator.mjs",
+    "sim": "node scripts/launch-simulator.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "prepack": "node -e \"require('node:fs').mkdirSync('.local',{recursive:true})\"",
+    "pack": "evenhub pack app.json dist --sdk-ver 0.0.16 -o .local/workout-glass-1.0.0.ehpk"
+  },
+  "dependencies": {
+    "@evenrealities/even_hub_sdk": "0.0.16",
+    "@evenrealities/pretext": "0.1.4"
+  },
+  "devDependencies": {
+    "@evenrealities/evenhub-cli": "0.2.0",
+    "@evenrealities/evenhub-simulator": "0.9.5",
+    "@playwright/test": "1.56.1",
+    "typescript": "5.9.3",
+    "vite": "8.3.1"
+  }
+}
