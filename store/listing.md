@@ -122,5 +122,6 @@ exercise (barbell, single-leg, timed hold), workouts, progress and settings.
 
 ## Icon
 
-`store/icon/icon-24.png` (unchanged from 1.0.0): 24 × 24, opaque #F4F4F4 on transparent, complete 2 × 2
-blocks (checked by `npm run icon`). The app's own launch screen uses the hexagon icon.
+`store/icon/icon-24.png` (since 2026-12-10): the hexagon with two of its three faces white. 24 × 24, opaque
+#F4F4F4 on transparent, complete 2 × 2 blocks (checked by `npm run icon`). Already set on Even Hub with
+`evenhub update --icon`; the app's own launch screen uses the full hexagon.

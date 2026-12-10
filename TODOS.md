@@ -257,8 +257,8 @@ From the developer's G2 test of 1.1.0: "on the G2, you cannot see your previous 
 
 - [ ] README polish beyond a correct summary.
 - [ ] Dark-mode pairs in the look comparison (light only was run; the phone check covers dark).
-- [ ] A hexagon store icon: the Even Hub icon stays 1.0.0's 24 × 24 dumbbell; the app's launch screen uses
-  the hexagon.
+- [x] 2026-12-10: hexagon store icon. At the developer's request, the hexagon with two of its three faces white
+  (`scripts/make-icon.mjs`, `store/icon/`), set on Even Hub with `evenhub update --icon` (`updated: [icon]`).
 - [ ] Measure the Even app's real per-value storage limit on a phone (none is published; the app caps a value
   at 400,000 characters and splits history by month).
 

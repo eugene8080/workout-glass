@@ -1,4 +1,4 @@
-// Store icon: a dumbbell drawn on a 12 x 12 grid of 2 x 2 pixel blocks, written as the 24 x 24 PNG the
+// Store icon: the hexagon drawn on a 12 x 12 grid of 2 x 2 pixel blocks, written as the 24 x 24 PNG the
 // Even Hub CLI accepts, an SVG source, and a 10x preview. The checks below mirror the documented CLI
 // icon rules (docs: CLI > Apps > Icon rules), so a bad edit fails here before any upload.
 // Usage: npm run icon
@@ -7,19 +7,22 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { decodePng, encodePngRgba } from './png.mjs';
 
+// The developer's hexagon logo with two of its three faces white (upper left and upper right) and the lower
+// face left open, at the CLI's icon size: one colour on a 12 x 12 grid of 2 x 2 blocks. The open column between
+// the two white faces stands in for the logo's vertical stroke.
 const GRID = [
-  '............',
+  '.....##.....',
+  '...##.###...',
+  '.####.#####.',
+  '#####.######',
+  '#####.######',
+  '#####.######',
+  '#####.######',
+  '####....####',
+  '##........##',
   '.##......##.',
-  '###......###',
-  '###......###',
-  '###......###',
-  '############',
-  '############',
-  '###......###',
-  '###......###',
-  '###......###',
-  '.##......##.',
-  '............',
+  '...##..##...',
+  '.....##.....',
 ];
 const SIZE = 24;
 const ON = [0xf4, 0xf4, 0xf4, 0xff];   // the only opaque colour the CLI accepts
@@ -68,7 +71,7 @@ const rects = [];
 GRID.forEach((row, gy) => [...row].forEach((cell, gx) => { if (cell === '#') rects.push(`<rect x="${gx * 2}" y="${gy * 2}" width="2" height="2"/>`); }));
 await writeFile(`${out}icon.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" shape-rendering="crispEdges">
   <title>Workout Glass</title>
-  <!-- Source for icon-24.png: a dumbbell on a 12 x 12 grid of 2 x 2 blocks, colour #F4F4F4, transparent background. -->
+  <!-- Source for icon-24.png: the hexagon on a 12 x 12 grid of 2 x 2 blocks, colour #F4F4F4, transparent background. -->
   <g fill="#F4F4F4">
     ${rects.join('\n    ')}
   </g>
