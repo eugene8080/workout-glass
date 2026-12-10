@@ -36,7 +36,9 @@ not obvious enough on the top right corner".
 
 ### Open
 
-- [ ] Upload 1.1.3 to the beta channel. Waits on: the developer's OK, then the coordinator. Not done here.
+- [x] 2026-12-10 ~20:10 UTC: beta 1.1.3 on Even Hub (the developer asked for the change while testing 1.1.2).
+  Readback: build id 195075, version 1.1.3, 2,173,016 bytes, channel beta; 1.1.2 (195046) has no channel now.
+  The SHA-256 matched `0c505ade…69786bd72e` immediately before the upload.
 - [ ] Test 1.1.3 on G2: the timer at the top centre during a rest and a hold. Waits on: the developer.
 
 ## v1.1.2: hold only (opened 2026-12-10 UTC)
