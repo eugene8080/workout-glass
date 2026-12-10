@@ -276,7 +276,7 @@ function startSetRest(ex, log, set, anchor = Date.now()) {
 
 // ---------- set actions shared by the exercise page and the glasses ----------
 // Port note: in the original these lived inside the exercise page's click handler. They are the same
-// steps, moved out so a press on the glasses does exactly what the phone's tick and Start buttons do.
+// steps, moved out so a long press on the glasses does exactly what the phone's tick and Start buttons do.
 
 /** The tick button: done or not done; a tick fills empty reps with the target and starts the rest. */
 function toggleSet(ctx, i) {
@@ -1619,26 +1619,23 @@ function phoneFollow(target) {
 }
 
 /**
- * Press on the glasses:
- * - rest day: use the shown saved workout today (as "Use today" on the Workouts page);
- * - a hold running for the selected side: end it now and tick the set (as the tick button does);
- * - a rest running for the selected side: skip it (as its Stop button does);
- * - a set to do: tick it and start the rest (the tick button), or start a timed hold (the ▶ Start button);
- * - every set of this exercise done: go to the next exercise with sets to do; at the end, finish the gym.
+ * What a long press on the glasses does now, without doing it. glassHold() carries out exactly this, and the
+ * glasses' hint line names it ("[hold] done"), so the hint and the gesture can never disagree.
+ * 1.1.2: a long press does what a single press did in 1.1.1; a single press now only flashes the hint.
+ * - use:    rest day: use the shown saved workout today (as "Use today" on the Workouts page);
+ * - done:   a set to do: tick it and start the rest (the tick button); a hold running for the selected
+ *           side: end it now and tick the set;
+ * - skip:   a rest running for the selected side: skip it (as its Stop button does);
+ * - start:  a timed set: start its countdown (the ▶ Start button);
+ * - next:   every set of this exercise done: go to the next exercise with sets to do;
+ * - finish: every set of the day done: finish the gym.
+ * Null when a long press does nothing (no workout, or the gym is already finished).
  */
-function glassPress() {
-  const now = Date.now();
+function glassAction(now = Date.now()) {
   const pick = pickState();
-  if (pick) {
-    const { target, choice } = pick;
-    const session = sessionFor(target.date, target.dayId);
-    setDayPlan(session, { name: choice.name, savedName: choice.name, text: choice.text });
-    glassFollowDay(target.dayId, target.date);
-    redrawAfterGlasses();
-    return;
-  }
+  if (pick) return { kind: "use", pick };
   const target = glassTarget();
-  if (target.index < 0) return;
+  if (target.index < 0) return null;
   const ctx = contextFor(target);
   const { log } = ctx;
   const sel = glass.snapshot.selection;
@@ -1650,35 +1647,52 @@ function glassPress() {
       const l = ctx.session.exercises[ex.id];
       return !l || l.sets.some(s => !s.done);
     })());
-    if (next >= 0) {
-      const moved = { ...target, index: next };
-      selectTarget(moved);
-      phoneFollow(moved);
-    } else if (glass.gymActive) {
+    if (next >= 0) return { kind: "next", target: { ...target, index: next } };
+    return glass.gymActive ? { kind: "finish" } : null;
+  }
+  const key = log.sets[i].side || "both";
+  const live = liveTimer(key, now);
+  if (live?.phase === "REST") return { kind: "skip", target, ctx, key };
+  if (live?.phase !== "HOLD" && ctx.ex.seconds) return { kind: "start", target, ctx, i };
+  return { kind: "done", target, ctx, i };
+}
+
+/** Long press on the glasses: do what glassAction() says (see there). */
+function glassHold() {
+  const action = glassAction();
+  if (!action) return;
+  switch (action.kind) {
+    case "use": {
+      const { target, choice } = action.pick;
+      setDayPlan(sessionFor(target.date, target.dayId), { name: choice.name, savedName: choice.name, text: choice.text });
+      glassFollowDay(target.dayId, target.date);
+      redrawAfterGlasses();
+      return;
+    }
+    case "next":
+      selectTarget(action.target);
+      phoneFollow(action.target);
+      break;
+    case "finish":
       stopAllTimers();
       glass.finish();
       redrawAfterGlasses();
-    }
-    notifyGlasses();
-    return;
+      break;
+    case "start":
+      publishSelection(action.ctx, action.i);
+      startHold(action.ctx, action.i);
+      break;
+    case "skip":
+      stopTimer(action.key);
+      publishSelection(action.ctx);
+      phoneFollow(action.target);
+      break;
+    case "done":
+      toggleSet(action.ctx, action.i);
+      publishSelection(action.ctx);
+      phoneFollow(action.target);
+      break;
   }
-  const set = log.sets[i];
-  const key = set.side || 'both';
-  const live = liveTimer(key, now);
-  if (live?.phase === 'HOLD') {
-    toggleSet(ctx, i);
-  } else if (live?.phase === 'REST') {
-    stopTimer(key);
-  } else if (ctx.ex.seconds) {
-    publishSelection(ctx, i);
-    startHold(ctx, i);
-    notifyGlasses();
-    return;
-  } else {
-    toggleSet(ctx, i);
-  }
-  publishSelection(ctx);
-  phoneFollow(target);
   notifyGlasses();
 }
 
@@ -1712,19 +1726,19 @@ function afterSetChange(ctx) {
   notifyGlasses();
 }
 
-/** The four panel texts for the glasses at time now. */
-function glassPanels(now) {
+/** The panel texts for the glasses at time now; `flash` draws the hint flashing after a single press. */
+function glassPanels(now, flash = false) {
   const pick = pickState();
   if (pick) {
     return workoutPanels(glass.snapshot, now, { pick: { name: pick.choice.name, exercises: pick.choice.exercises.length,
-      position: glassPickIndex + 1, total: pick.choices.length } });
+      position: glassPickIndex + 1, total: pick.choices.length }, hint: "use", flash });
   }
   const target = glassTarget();
   if (target.index < 0) return workoutPanels(glass.snapshot, now, { empty: true });
   if (!glass.snapshot.selection) selectTarget(target);
   const session = sessionFor(target.date, target.dayId);
   const allDone = target.day.exercises.every(ex => { const l = session.exercises[ex.id]; return l && l.sets.every(s => s.done); });
-  return workoutPanels(glass.snapshot, now, { allDone });
+  return workoutPanels(glass.snapshot, now, { allDone, hint: glassAction(now)?.kind ?? null, flash });
 }
 
 /** On start: a selection from an earlier day is dropped unless that gym session is still running. */
@@ -1758,7 +1772,9 @@ export async function startApp({ store: deviceStore, glassStorage, version }) {
   route();
   return {
     panels: glassPanels,
-    press: glassPress,
+    hold: glassHold,
+    /** What a long press does now ("done", "skip", ...), or null: for the checks. */
+    action: () => glassAction()?.kind ?? null,
     swipe: glassSwipe,
     /** Called after anything changes what the glasses show. */
     subscribe(fn) { glassListeners.add(fn); return () => glassListeners.delete(fn); },

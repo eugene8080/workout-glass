@@ -1,4 +1,4 @@
-// Glasses geometry, from Workout Glass 0.2.1 (proven on G2), with the 1.1.1 set list.
+// Glasses geometry, from Workout Glass 0.2.1 (proven on G2), with the 1.1.1 set list and the 1.1.2 hint.
 import { getTextWidth } from '@evenrealities/pretext';
 
 export type Rectangle = Readonly<{ x: number; y: number; width: number; height: number }>;
@@ -32,10 +32,25 @@ export const BOTTOM_RIGHT: Rectangle = { x: 384, y: BOTTOM - 2 * LINE_HEIGHT, wi
 export const GYM_LINE: Rectangle = { x: CENTRAL_EXCLUSION.x + CENTRAL_EXCLUSION.width, y: TIMER_CORNER.y + TIMER_CORNER.height + 2,
   width: DISPLAY.width - TIMER_RIGHT_INSET - (CENTRAL_EXCLUSION.x + CENTRAL_EXCLUSION.width), height: LINE_HEIGHT };
 
-/** The panels, in container order: timer (captures input), top left, set list, bottom right, gym clock. */
-export const WORKOUT_CORNERS: readonly Rectangle[] = [TIMER_CORNER, TOP_LEFT, SET_LIST, BOTTOM_RIGHT, GYM_LINE];
+/**
+ * 1.1.2: the gesture hint ("[hold] done"), one line at the bottom centre, on the corners' bottom line (y 245-272).
+ * It spans the gap between the set list (ends at x 144) and the bottom-right corner (starts at x 384), and
+ * lies below the clear centre (which ends at y 216). Its text is centred on the display's centre line (x 288)
+ * where it fits; see hintLine() in panels.ts.
+ */
+export const HINT_LINE: Rectangle = { x: CENTRAL_EXCLUSION.x, y: BOTTOM - LINE_HEIGHT, width: BOTTOM_RIGHT.x - CENTRAL_EXCLUSION.x, height: LINE_HEIGHT };
+
+/** The panels, in container order: timer (captures input), top left, set list, bottom right, gym clock, hint. */
+export const WORKOUT_CORNERS: readonly Rectangle[] = [TIMER_CORNER, TOP_LEFT, SET_LIST, BOTTOM_RIGHT, GYM_LINE, HINT_LINE];
+/** Index of the hint panel in WORKOUT_CORNERS. */
+export const HINT_PANEL = 5;
 /** Panels drawn right-aligned against the right inset. */
 export const RIGHT_ALIGNED: readonly number[] = [0, 3, 4];
+/**
+ * Text brightness of the hint (SDK 0.0.14+ textColor, 0 to 4; every other panel keeps the device default 4).
+ * At rest the hint is one step dimmer than the workout text; a single press flashes it at full brightness.
+ */
+export const HINT_BRIGHTNESS = { rest: 3, flash: 4 } as const;
 export const PANEL_LINES: readonly number[] = WORKOUT_CORNERS.map(rect => Math.floor(rect.height / LINE_HEIGHT));
 
 /** SDK 0.0.16 has no alignment flag: fit each line using the vendor's LVGL advances/kerning.

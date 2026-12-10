@@ -3,9 +3,9 @@
 // Builds the glasses check page (scripts/harness/: the real src/glass loop, input, panels, native transport
 // and writer, driving a small invented workout), opens it in the simulator, and drives it through the
 // simulator's automation API with the same gestures as the G2 touchpads:
-//   press = set done and rest; press again = skip the rest; swipe down/up = next/previous exercise;
-//   press on a timed hold = countdown that ticks the set; press at the end = finish the gym;
-//   double press = shutDownPageContainer(1).
+//   long press = set done and rest; again = skip the rest; swipe down/up = next/previous exercise;
+//   long press on a timed hold = countdown that ticks the set; at the end = finish the gym; a single press
+//   logs nothing (1.1.2: it only flashes the hint); double press = shutDownPageContainer(1).
 // For every screenshot it asserts that nothing is lit in the right 8 px (0.2.1 right-edge correction) or in
 // the central exclusion zone, and it records the SDK calls the page made.
 // Output: .local/simulator/*.png and .local/simulator-result.json.
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { decodePng, litPixels } from './png.mjs';
 import { isLocal } from './browser-route.mjs';
-import { CENTRAL_EXCLUSION, DISPLAY, TIMER_CORNER, TIMER_RIGHT_INSET } from '../src/glass/layout.ts';
+import { CENTRAL_EXCLUSION, DISPLAY, TIMER_CORNER, TIMER_RIGHT_INSET, WORKOUT_CORNERS } from '../src/glass/layout.ts';
 
 const PORT = 5192, AUTOMATION = 9910, CDP = 9250;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -137,28 +137,35 @@ try {
     return bytes.join('');
   };
 
-  // 1. First frame: one startup page with four text containers, exactly one of them capturing input.
+  /** A long press as the docs describe it: LONG_PRESS_EVENT while the finger is down, then the release. */
+  const longPress = async () => { await input('long_press'); await wait(300); await input('long_press_release'); };
+
+  // 1. First frame: one startup page with one text container per panel, exactly one of them capturing input.
   const first = await page.evaluate(() => window.__calls.find(c => c.method === 'createStartUpPageContainer' || c.method === 'rebuildPageContainer'));
   assert.ok(first, 'a page was mounted');
-  assert.equal(first.data.textObject.length, 4);
+  assert.equal(first.data.textObject.length, WORKOUT_CORNERS.length);
   assert.equal(first.data.textObject.filter(t => t.isEventCapture === 1).length, 1);
   await shot('set');
-  result.checks.push('page mounted: 4 text containers, 1 capturing input; nothing lit in the right 8 px or the centre');
+  result.checks.push(`page mounted: ${WORKOUT_CORNERS.length} text containers, 1 capturing input; nothing lit in the right 8 px or the centre`);
 
-  // 2. Press: set done; the rest timer counts down in the timer corner, once a second.
+  // 2. A single press logs nothing; a long press: set done; the rest timer counts down in the timer corner, once a second.
   await input('click');
+  await wait(1500);
+  assert.equal((await state()).presses, 0, 'a single press is not an action');
+  assert.equal((await state()).sets[0][0], false, 'a single press ticked nothing');
+  await longPress();
   await until('set ticked and rest running', async () => { const s = await state(); return s.sets[0][0] && s.snapshot.timers.some(t => t.restUntil); });
   await drawn();
   const restA = await shot('rest');
   await wait(1100);
   const restB = (await framebuffer()).png;
   assert.notEqual(timerCornerPixels(restA), timerCornerPixels(restB), 'the countdown digits change each second');
-  result.checks.push('press ticks the set and starts the rest; the countdown redraws every second');
+  result.checks.push('long press ticks the set and starts the rest; the countdown redraws every second');
 
   // 3. Press during the rest: skip it.
-  await input('click');
+  await longPress();
   await until('rest skipped', async () => (await state()).snapshot.timers.length === 0);
-  result.checks.push('press during a rest skips it');
+  result.checks.push('long press during a rest skips it');
 
   // 4. Swipes: next and previous exercise.
   await input('down');
@@ -172,29 +179,29 @@ try {
   result.checks.push('swipe down and up move to the next and previous exercise');
 
   // 5. Timed hold: press starts the countdown, which ticks the set by itself.
-  await input('click');
+  await longPress();
   await until('hold running', async () => (await state()).snapshot.timers.some(t => t.holdUntil));
   await drawn();
   await shot('hold');
   await until('hold ticked its set', async () => (await state()).sets[1][0], 8000);
-  await input('click');
+  await longPress();
   await until('right-side hold ticked', async () => (await state()).sets[1][1], 8000);
-  result.checks.push('press on a timed hold starts its countdown; the set is ticked when it ends');
+  result.checks.push('long press on a timed hold starts its countdown; the set is ticked when it ends');
 
   // 6. The rest of the workout from the glasses alone, then finish.
   await input('down');
   await until('third exercise', async () => (await state()).index === 2);
-  await input('click');
+  await longPress();
   await until('left set', async () => (await state()).sets[2][0]);
-  await input('click');
+  await longPress();
   await until('right set', async () => (await state()).sets[2][1]);
   await input('up'); await input('up');
   await until('back to the first exercise', async () => (await state()).index === 0);
-  await input('click');
+  await longPress();
   await until('every set done', async () => (await state()).allDone, 8000);
   await drawn();
   await shot('all-done');
-  await input('click');
+  await longPress();
   await until('gym finished', async () => (await state()).snapshot.gym?.finishedAt != null);
   await drawn();
   await shot('gym-done');

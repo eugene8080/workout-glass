@@ -5,24 +5,35 @@ import {
   CreateStartUpPageContainer, RebuildPageContainer, TextContainerProperty, TextContainerUpgrade, type EvenAppBridge,
 } from '@evenrealities/even_hub_sdk';
 import type { NativeTransport } from './writer.ts';
-import { assertWorkoutLayout, rightAlignedNativeText, RIGHT_ALIGNED, WORKOUT_CORNERS } from './layout.ts';
+import { assertWorkoutLayout, HINT_BRIGHTNESS, HINT_PANEL, rightAlignedNativeText, RIGHT_ALIGNED, WORKOUT_CORNERS } from './layout.ts';
 
 export type Panel = {
   containerID: number; containerName: string; content: string; xPosition: number; yPosition: number;
   width: number; height: number; isEventCapture: number; paddingLength: number;
+  /** Text brightness 0-4 (SDK 0.0.14+). Set on the hint only; the other panels keep the device default 4. */
+  textColor?: number;
 };
 
-/** One text container per panel (five since 1.1.1). The top-right one captures input (one capture container per page, as the SDK requires). */
+/**
+ * One text container per panel (six since 1.1.2). The top-right one captures input (one capture container per
+ * page, as the SDK requires). `content` is an encoded Frame (panels.ts encodeFrame).
+ */
 export function panels(content: string): Panel[] {
-  const lines: unknown = JSON.parse(content);
-  if (!Array.isArray(lines) || lines.length !== WORKOUT_CORNERS.length || !lines.every(line => typeof line === 'string')) throw new Error('Invalid native panels');
+  const frame: unknown = JSON.parse(content);
+  const lines = typeof frame === 'object' && frame !== null ? (frame as { panels?: unknown }).panels : undefined;
+  const flash = typeof frame === 'object' && frame !== null ? (frame as { flash?: unknown }).flash : undefined;
+  if (!Array.isArray(lines) || lines.length !== WORKOUT_CORNERS.length || !lines.every(line => typeof line === 'string') ||
+      typeof flash !== 'boolean') throw new Error('Invalid native panels');
   assertWorkoutLayout(WORKOUT_CORNERS);
   return (lines as string[]).map((line, i) => {
     const rect = WORKOUT_CORNERS[i];
-    return { containerID: i ? 6 + i : 2, containerName: i ? `wg-corner-${i}` : 'wg-timer',
+    const panel: Panel = { containerID: i ? 6 + i : 2, containerName: i ? `wg-corner-${i}` : 'wg-timer',
       xPosition: rect.x, yPosition: rect.y, width: rect.width, height: rect.height, paddingLength: 0,
       // The right-hand panels are right-aligned against the 8 px right inset.
       isEventCapture: i ? 0 : 1, content: RIGHT_ALIGNED.includes(i) ? rightAlignedNativeText(line, rect.width) : line };
+    // The hint is drawn one step dimmer, and at full brightness while it flashes after a single press.
+    if (i === HINT_PANEL) panel.textColor = flash ? HINT_BRIGHTNESS.flash : HINT_BRIGHTNESS.rest;
+    return panel;
   });
 }
 
@@ -44,10 +55,12 @@ export function nativeTransport(bridge: EvenAppBridge): NativeTransport {
       }
     },
     async update(content: string): Promise<void> {
-      // Text-only updates avoid firmware layout resets. Content stays well below 900 UTF-8 bytes.
+      // Text-only updates avoid firmware layout resets. Content stays well below 900 UTF-8 bytes. The hint
+      // passes its brightness on every update; omitting textColor would keep the container's current level.
       for (const line of panels(content)) {
         if (!await bridge.textContainerUpgrade(new TextContainerUpgrade({
           containerID: line.containerID, containerName: line.containerName, content: line.content,
+          ...(line.textColor === undefined ? {} : { textColor: line.textColor }),
         }))) throw new Error('Native text update rejected; next tick remounts');
       }
     },

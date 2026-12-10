@@ -32,6 +32,27 @@ export async function input(action) {
   assert.ok(response.ok, `input ${action}: ${response.status}`);
 }
 
+/** A long press as the docs describe it: LONG_PRESS_EVENT while the finger is down, then the release. */
+export async function longPress() {
+  await input('long_press');
+  await wait(300);
+  await input('long_press_release');
+}
+
+/**
+ * The ink in a rectangle of a framebuffer capture: how many pixels are lit, the brightest alpha (the simulator
+ * renders text brightness 0-4 as alpha), and which pixels are lit, as "x,y" strings.
+ */
+export function ink(png, rect) {
+  const lit = new Set();
+  let max = 0;
+  for (let y = rect.y; y < rect.y + rect.height; y++) for (let x = rect.x; x < rect.x + rect.width; x++) {
+    const alpha = png.data[(y * png.width + x) * 4 + 3];
+    if (alpha > 0) { lit.add(`${x},${y}`); max = Math.max(max, alpha); }
+  }
+  return { count: lit.size, max, lit };
+}
+
 export async function framebuffer() {
   const response = await fetch(`${API}/api/screenshot/glasses`);
   assert.ok(response.ok, 'glasses screenshot');
@@ -133,6 +154,13 @@ export async function startSimulator({ root, outDir, path = '/', shotsDir, resul
     return data;
   }
 
+  /** Brightness levels the page sent for a container in its text updates since call number `from`. */
+  async function textColors(containerID, from = 0) {
+    return page.evaluate(([id, n]) => window.__calls.slice(n)
+      .filter(c => c.method === 'textContainerUpgrade' && (c.data?.containerID ?? c.data?.Container_ID) === id)
+      .map(c => c.data?.textColor ?? null), [containerID, from]);
+  }
+
   /** Common end-of-run assertions: text-only updates, no remount per tick, no errors, no external requests. */
   async function finalChecks() {
     const calls = await page.evaluate(() => window.__calls.map(c => c.method));
@@ -148,5 +176,5 @@ export async function startSimulator({ root, outDir, path = '/', shotsDir, resul
     assert.deepEqual(external, [], 'no external requests');
   }
 
-  return { page, shot, stop, doublePressExits, finalChecks, errors };
+  return { page, shot, stop, doublePressExits, finalChecks, textColors, errors };
 }

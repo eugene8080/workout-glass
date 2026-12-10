@@ -121,14 +121,33 @@ async function interactions(page) {
   assert.match(list[1], /^\/ 8 x [\d.]+kg$/);
   assert.match(list[2], /^o 8 x [\d.]+kg$/);
   assert.match(s.panels[4], /^Gym \d\d:\d\d$/);
-  result.checks.push('tick on the phone: rest timer on the phone and the glasses; glasses on the next set; set list "- / o"; gym clock under the timer');
-  // The glasses press skips that rest; a second press ticks set 2; the phone page follows.
-  await page.evaluate(() => window.__wg.glasses.press());
+  // 1.1.2: the hint at the bottom centre names what a long press does.
+  assert.equal(s.action, 'skip');
+  assert.equal(s.panels[5].trim(), '[hold] skip rest');
+  result.checks.push('tick on the phone: rest timer on the phone and the glasses; glasses on the next set; set list "- / o"; gym clock under the timer; hint "[hold] skip rest"');
+  // Glasses gestures go through the app's real event handler (GlassLoop.handle) with raw Even Hub events.
+  const gesture = event => page.evaluate(e => window.__wg.loop.handle(e), event);
+  // 1.1.2: a single press logs nothing: the rest keeps running, set 2 stays to do, and the hint flashes.
+  assert.equal(await gesture({ sysEvent: {} }), 'press');
   s = await state();
-  assert.equal(s.snapshot.timers.length, 0, 'press skipped the rest');
-  await page.evaluate(() => window.__wg.glasses.press());
+  assert.ok(s.snapshot.timers.some(t => t.restUntil), 'a single press did not skip the rest');
+  assert.equal(s.snapshot.selection.setNumber, 2);
+  assert.equal(s.flashing, true);
+  assert.equal(s.panels[5].trim(), '> [hold] skip rest <');
+  await page.locator('[data-action="toggle"][data-i="1"][aria-pressed="false"]').waitFor();
+  result.checks.push('glasses single press: nothing logged, the rest keeps running, the hint flashes');
+  // A long press (LONG_PRESS_EVENT, then its release) skips that rest; a second one ticks set 2; the phone page follows.
+  assert.equal(await gesture({ sysEvent: { eventType: 9 } }), 'hold');
+  assert.equal(await gesture({ sysEvent: { eventType: 10 } }), 'release');
+  s = await state();
+  assert.equal(s.snapshot.timers.length, 0, 'long press skipped the rest');
+  assert.equal(s.action, 'done');
+  assert.equal(s.panels[5].trim(), '[hold] done');
+  assert.equal(await gesture({ sysEvent: { eventType: 'LONG_PRESS_EVENT', eventSource: 2 } }), 'hold');
+  assert.equal(await gesture({ sysEvent: { eventType: 'LONG_PRESS_RELEASE_EVENT', eventSource: 2 } }), 'release');
   await page.locator('[data-action="toggle"][data-i="1"][aria-pressed="true"]').waitFor();
-  result.checks.push('glasses press skips the rest, then ticks the next set; the phone page redraws');
+  assert.equal((await state()).holds, 2);
+  result.checks.push('glasses long press skips the rest, then ticks the next set (also from the ring source); the phone page redraws');
   // Swipe: the phone moves to the next exercise with the glasses.
   await page.evaluate(() => window.__wg.glasses.swipe(1));
   await page.waitForFunction(() => location.hash.includes('/thu/1'));

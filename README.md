@@ -3,7 +3,7 @@
 A gym logbook for your week that runs your workout on Even Realities G2 glasses, set by set, with rest timers,
 while your phone stays in your pocket. Everything is stored on your phone. There is no account and no server.
 
-Status: version 1.1.1, built for Even Hub. Not medical advice.
+Status: version 1.1.2, built for Even Hub. Not medical advice.
 
 | Set | Rest | Timed hold |
 | --- | --- | --- |
@@ -17,14 +17,21 @@ Glass 0.2.1. It replaces 1.0.0, which was built from scratch; see `TODOS.md`.
 The panels keep the middle of your view clear. Top left: the exercise and set ("Set 2/3 L"). Top right: the
 rest or hold timer with its end time, and the gym clock on the line under it. Down the left side: every set of
 the exercise, one line per set, `-` done, `/` current, `o` to come (`- 5 x 60kg`, `/ L 10 x 20kg`, `o 30 s`).
-Bottom right: the next exercise, or the other side's timer. Nothing is drawn in the right 8 px, where G2 can clip.
+Bottom right: the next exercise, or the other side's timer. Bottom centre: what a long press does now
+(`[hold] done`), on the same line as the corners' last lines; it is blank when a long press would do nothing.
+Nothing is drawn in the right 8 px, where G2 can clip.
+
+Since 1.1.2 only a long press logs anything: a single press was too easy to trigger by accident.
 
 | Gesture | What it does |
 | --- | --- |
-| Press | Set done: starts the rest timer. During a rest: skip it. On a timed hold: start the countdown (it ticks the set). When the exercise is done: next exercise; at the end: finish the gym. |
+| Long press (hold) | What the bottom-centre hint shows: `[hold] done` = set done, starts the rest timer; `[hold] skip rest` = end the rest; `[hold] start` = start a timed hold's countdown (it ticks the set when it ends); `[hold] use workout` = on a rest day, do the shown saved workout today; `[hold] next exercise` when the exercise is done; `[hold] finish gym` after the last set. It acts as soon as the glasses report the long press, while the finger is still down, once per press. |
+| Press | Logs nothing. The hint lights up for about a second, brighter and marked `> [hold] done <`, without moving. |
 | Swipe up / down | Previous / next exercise. On a rest day: the previous / next saved workout. |
-| Press on a rest day | Do the shown saved workout today. |
 | Double press | Close the app (`shutDownPageContainer(1)`, the system exit dialog). Everything is already saved. |
+
+The gestures come from the temple touchpads, or from the R1 ring, which sends the same gestures (Even Hub
+docs). Tap-then-long-press belongs to the system: it opens the glasses' own menu.
 
 The glasses follow the exercise you open on the phone, and the phone page follows the glasses.
 
@@ -54,7 +61,7 @@ npm run build           # type check and Vite build into dist/
 npm test                # unit tests: storage, glasses loop, input, layout, writer, parser
 npm run test:phone      # phone page at 390 px, light and dark (Playwright, Microsoft Edge)
 npm run test:simulator  # a whole workout from the glasses in the Even Hub simulator; store screenshots
-npm run pack            # .local/workout-glass-1.1.1.ehpk
+npm run pack            # .local/workout-glass-1.1.2.ehpk
 ```
 
 `npm run dev` serves the app at `http://127.0.0.1:5190/`. Add `?browser=1` to use the phone page in a normal

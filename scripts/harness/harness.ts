@@ -3,13 +3,13 @@
 // can test drawing, gestures, timers and the exit before the full app is wired in. It is not shipped:
 // `npm run build` and `npm run pack` do not include it.
 //
-// The press and swipe rules here mirror the app's (see README, "Glasses gestures"); rests are 5 s and
+// The long-press and swipe rules here mirror the app's (see README, "Glasses gestures"); rests are 5 s and
 // holds 4 s so a simulator run takes seconds. All names and numbers are invented.
 import { waitForEvenAppBridge } from '@evenrealities/even_hub_sdk';
 import { GlassLoop, exitWithDialog, type GlassSource } from '../../src/glass/loop.ts';
 import { NativeWriter } from '../../src/glass/writer.ts';
 import { nativeTransport } from '../../src/glass/native.ts';
-import { workoutPanels, type Selection, type Snapshot, type Timer } from '../../src/glass/panels.ts';
+import { workoutPanels, type HintAction, type Selection, type Snapshot, type Timer } from '../../src/glass/panels.ts';
 import type { RawEvent } from '../../src/glass/input.ts';
 
 const REST_MS = 5_000;
@@ -63,9 +63,21 @@ function finishSet(ex: Exercise, set: WorkSet, at: number): void {
   setTimer(more ? { key: keyOf(set), exerciseId: ex.id, name: ex.name, setNumber: 1, holdUntil: null, restUntil: at + REST_MS } : null, keyOf(set));
 }
 
+/** What a long press does now, as the app's glassAction() decides it (1.1.2). */
+function actionNow(now: number): HintAction | null {
+  if (allDone()) return snapshot.gym && snapshot.gym.finishedAt === null ? 'finish' : null;
+  const ex = exercises[index];
+  const i = nextUndone(ex);
+  if (i < 0) return 'next';
+  const live = snapshot.timers.find(t => t.key === keyOf(ex.sets[i]));
+  if (live?.restUntil && now < live.restUntil && !(live.holdUntil && now < live.holdUntil)) return 'skip';
+  if (ex.kind === 'hold' && !(live?.holdUntil && now < live.holdUntil)) return 'start';
+  return 'done';
+}
+
 const source: GlassSource = {
-  panels: now => workoutPanels(snapshot, now, { allDone: allDone() }),
-  press() {
+  panels: (now, flash) => workoutPanels(snapshot, now, { allDone: allDone(), hint: actionNow(now), flash }),
+  hold() {
     presses++;
     const now = Date.now();
     if (allDone()) {
@@ -118,7 +130,7 @@ async function boot(): Promise<void> {
   bridge.onEvenHubEvent(event => { loop.handle(event as unknown as RawEvent); });
   loop.start();
   (window as unknown as { __wg: unknown }).__wg = {
-    state: () => ({ index, presses, allDone: allDone(), acks, ticks: loop.ticks, snapshot: structuredClone(snapshot),
+    state: () => ({ index, presses, allDone: allDone(), acks, ticks: loop.ticks, holds: loop.holds, flashing: loop.flashing, action: actionNow(Date.now()), snapshot: structuredClone(snapshot),
       sets: exercises.map(e => e.sets.map(s => s.done)) }),
   };
   render();

@@ -12,6 +12,19 @@ test('text-container routing: presses on sysEvent, swipes on textEvent, zero val
   assert.equal(toAction({ listEvent: { eventType: 'SCROLL_BOTTOM' } }), 'down');
 });
 
+test('long press and its release, from a temple or the ring, in any envelope and either encoding', () => {
+  // The docs: both arrive on sysEvent; SDK 0.0.15+ keeps eventSource (1 right temple, 2 R1 ring, 3 left temple).
+  for (const eventSource of [undefined, 1, 2, 3]) {
+    assert.equal(toAction({ sysEvent: { eventType: 9, eventSource } }), 'hold');
+    assert.equal(toAction({ sysEvent: { eventType: 10, eventSource } }), 'release');
+  }
+  assert.equal(toAction({ sysEvent: { eventType: 'LONG_PRESS_EVENT' } }), 'hold');
+  assert.equal(toAction({ sysEvent: { eventType: 'LONG_PRESS_RELEASE' } }), 'release');
+  // A long press is never read as a press, even when another envelope is present too.
+  assert.equal(toAction({ textEvent: { eventType: 0 }, sysEvent: { eventType: 9 } }), 'hold');
+  assert.equal(toAction({ listEvent: { eventType: 9 } }), 'hold');
+});
+
 test('lifecycle, long press and IMU events are never taps', () => {
   assert.equal(toAction({ sysEvent: { eventType: 4 } }), 'foreground-enter');
   assert.equal(toAction({ sysEvent: { eventType: 5 } }), 'foreground-exit');

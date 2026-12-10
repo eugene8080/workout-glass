@@ -1,14 +1,15 @@
-// What the glasses show: the corner panels of Workout Glass 0.2.1, with the 1.1.1 set list.
+// What the glasses show: the corner panels of Workout Glass 0.2.1, with the 1.1.1 set list and the 1.1.2 hint.
 //   top left     the exercise and "Set 2/3 L"
 //   top right    the first running timer ("REST 01:23" and its end time), else the app or gym state
 //   gym line     the gym clock, right under the timer (1.1.1: it was the second line of the bottom-left corner)
 //   set list     bottom left, growing upward: every set of the exercise, one line per set (1.1.1)
 //   bottom right a second timer (left and right sides rest independently), else the next exercise
+//   hint         bottom centre: what a long press does now ("[hold] done"); empty when it does nothing (1.1.2)
 // Port note: 0.2.1 read the snapshot over the network and showed how fresh it was ("LIVE"); here the
-// snapshot is in the same page, so that line shows the next exercise or a gesture hint instead.
+// snapshot is in the same page, so that line shows the next exercise instead.
 import { getTextWidth, pxTruncate } from '@evenrealities/pretext';
 import { timerPhase } from '../phone/glass-contract.js';
-import { PANEL_LINES, SET_LIST, SET_LIST_LINES, WORKOUT_CORNERS } from './layout.ts';
+import { DISPLAY, HINT_LINE, PANEL_LINES, SET_LIST, SET_LIST_LINES, WORKOUT_CORNERS } from './layout.ts';
 
 export type Values = { reps: number | null; seconds: number | null; weight: number | null; unit: string | null };
 /** One set: logged values when done; for a set to do, the target or prefill the phone page shows. */
@@ -23,10 +24,32 @@ export type Timer = { key: 'both' | 'L' | 'R'; exerciseId: string; name: string;
 export type Snapshot = {
   gym: { startedAt: number; finishedAt: number | null } | null; selection: Selection | null; timers: Timer[];
 };
-/** Rest-day choice: a saved workout the wearer can swipe to and press to use today. */
+/** Rest-day choice: a saved workout the wearer can swipe to and long-press to use today. */
 export type Pick = { name: string; exercises: number; position: number; total: number };
-/** Extra state the app adds: no workout at all, or every set of the day ticked. */
-export type Extra = { pick?: Pick | null; empty?: boolean; allDone?: boolean };
+
+/**
+ * 1.1.2: what a long press does now, shown at the bottom centre. A single press logs nothing; it only flashes
+ * this line. The texts are the developer's ("[hold] done", "[hold] skip rest", "[hold] start",
+ * "[hold] use workout"), plus the two other things a press did in 1.1.1: move on when the exercise is done,
+ * and finish the gym after the last set.
+ */
+export const HINT = {
+  done: '[hold] done',
+  skip: '[hold] skip rest',
+  start: '[hold] start',
+  use: '[hold] use workout',
+  next: '[hold] next exercise',
+  finish: '[hold] finish gym',
+} as const;
+export type HintAction = keyof typeof HINT;
+/** The marks drawn around the hint words while it flashes; they replace spaces, so the words do not move. */
+export const FLASH_MARK = { before: '> ', after: ' <' } as const;
+
+/**
+ * Extra state the app adds: no workout at all, every set of the day ticked, what a long press does now
+ * (null: nothing), and whether the hint is flashing after a single press.
+ */
+export type Extra = { pick?: Pick | null; empty?: boolean; allDone?: boolean; hint?: HintAction | null; flash?: boolean };
 
 export const duration = (seconds: number): string =>
   `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
@@ -93,18 +116,57 @@ export function setListLines(sel: Selection, budget = SET_LIST_LINES): string[] 
   return [...lines.slice(start, start + room), `+${lines.length - room} more`];
 }
 
+const spaces = (n: number): string => ' '.repeat(n);
+/** How far a prefix pushes the words right, in the firmware font (kerning with the first letter included). */
+const offsetOf = (prefix: string, words: string): number => getTextWidth(prefix + words) - getTextWidth(words);
+const hintCache = new Map<string, string>();
+
+/**
+ * The hint line, laid out in the G2 firmware font. SDK 0.0.16 text has no alignment, so the words are padded
+ * with spaces: centred on the display's centre line (x 288) when they fit, else moved left just enough for the
+ * flashing form to fit the box. The flashing form puts the marks where spaces were, choosing the number of
+ * spaces so that the words start at exactly the same pixel: a flash never moves anything.
+ */
+export function hintLine(words: string, flash: boolean): string {
+  if (!words) return '';
+  const key = `${flash ? 1 : 0}${words}`;
+  const cached = hintCache.get(key);
+  if (cached !== undefined) return cached;
+  const room = HINT_LINE.width - 1; // one pixel spare, as fit() leaves
+  const ideal = DISPLAY.width / 2 - HINT_LINE.x - getTextWidth(words) / 2;
+  const flashed = (m: number): string => `${spaces(m)}${FLASH_MARK.before}${words}${FLASH_MARK.after}`;
+  // Candidate pairs: n spaces at rest, m spaces plus the mark when flashing, with the words at the same offset.
+  let best: { n: number; m: number | null; miss: number } | null = null;
+  for (let n = 0; getTextWidth(spaces(n) + words) <= room; n++) {
+    const offset = offsetOf(spaces(n), words);
+    let m: number | null = null;
+    for (let k = 0; k <= n && getTextWidth(flashed(k)) <= room; k++) {
+      if (offsetOf(spaces(k) + FLASH_MARK.before, words) === offset) { m = k; break; }
+    }
+    // Prefer a pair whose flash keeps the words still; among those, the one nearest the centre line.
+    const miss = Math.abs(offset - ideal) + (m === null ? 10_000 : 0);
+    if (!best || miss < best.miss) best = { n, m, miss };
+  }
+  if (!best) throw new Error(`Hint "${words}" does not fit the hint line`);
+  // No still pair at all (never the case for the texts above): flash by brightness only.
+  const line = flash && best.m !== null ? flashed(best.m) : spaces(best.n) + words;
+  hintCache.set(key, line);
+  return line;
+}
+
 export function workoutPanels(snapshot: Snapshot, now: number, extra: Extra = {}): string[] {
   const gym = snapshot.gym;
   const finished = gym !== null && gym.finishedAt !== null;
   const elapsed = gym ? duration(Math.floor(Math.max(0, (gym.finishedAt ?? now) - gym.startedAt) / 1000)) : '--:--';
   const gymLine = gym ? `Gym ${elapsed}` : '';
+  const hint = hintLine(extra.hint ? HINT[extra.hint] : '', !!extra.flash);
   if (extra.pick) {
     const p = extra.pick;
     return fit(['WORKOUT GLASS\nRest day', `${p.name}\n${p.exercises} exercise${p.exercises === 1 ? '' : 's'}`,
-      bottomAligned(['Press: use', 'it today']), `Swipe: change\n${p.position} of ${p.total}`, gymLine]);
+      '', `Swipe: change\n${p.position} of ${p.total}`, gymLine, hint]);
   }
   const s = snapshot.selection;
-  if (!s || extra.empty) return fit(['WORKOUT GLASS\nRest day', 'No workouts saved\nAdd one on the phone', '', '', gymLine]);
+  if (!s || extra.empty) return fit(['WORKOUT GLASS\nRest day', 'No workouts saved\nAdd one on the phone', '', '', gymLine, hint]);
   // As in 0.2.1, an ended timer stays on screen as DONE (the cue to start the next set) until the next set.
   const timers = snapshot.timers.map(timer => ({ timer, phase: timerPhase(timer, now) }));
   const first = timers[0];
@@ -121,10 +183,12 @@ export function workoutPanels(snapshot: Snapshot, now: number, extra: Extra = {}
     list = [setText({ reps: pick(v.reps, target.reps), seconds: pick(v.seconds, target.seconds), weight: pick(v.weight, target.weight), unit: v.unit ?? target.unit }, s.kind)];
   }
   const others = timers.slice(1).map(({ timer, phase }) => `${timer.key} ${phase.phase}${phase.phase === 'DONE' ? '' : ' ' + left(phase.until!, now)}`);
+  // 1.1.2: what a long press does is on the hint line, so these lines no longer say "Press: ...".
   const secondary = others.length ? others.join('\n')
-    : extra.allDone ? `All sets done\n${finished ? '' : 'Press: finish gym'}`
-      : s.next ? `Next\n${s.next}` : s.completed ? 'Last exercise\nPress: finish' : '';
-  return fit([primary, exercise, bottomAligned(list), secondary, gymLine]);
+    : extra.allDone ? 'All sets done' : s.next ? `Next\n${s.next}` : s.completed ? 'Last exercise' : '';
+  return fit([primary, exercise, bottomAligned(list), secondary, gymLine, hint]);
 }
 
-export function encodePanels(panels: string[]): string { return JSON.stringify(panels); }
+/** What the loop hands the display writer: the panel texts, and whether the hint flashes (drawn brighter). */
+export type Frame = { panels: string[]; flash: boolean };
+export function encodeFrame(frame: Frame): string { return JSON.stringify({ panels: frame.panels, flash: frame.flash }); }

@@ -142,7 +142,8 @@ async function boot(): Promise<void> {
     (window as unknown as { __wg: unknown }).__wg = {
       glasses, loop, store,
       flush: () => kv.flush(),
-      state: () => ({ ...glasses.debug(), ticks: loop.ticks, pending: kv.busy, panels: glasses.panels(Date.now()) }),
+      state: () => ({ ...glasses.debug(), ticks: loop.ticks, holds: loop.holds, flashing: loop.flashing, action: glasses.action(),
+        pending: kv.busy, panels: glasses.panels(Date.now(), loop.flashing) }),
     };
   }
   log('ready', `${Math.round(performance.now() - bootAt)} ms${browserOnly ? ' (browser preview)' : ''}`);
