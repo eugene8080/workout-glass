@@ -1,6 +1,8 @@
 // The glasses display snapshot, validated before it is saved or drawn. No historical log data.
 export const GLASS_SCHEMA = 1;
 export const GLASS_STALE_MS = 10_000;
+/** Most sets of one exercise sent to the glasses (the phone allows adding sets without limit). */
+export const MAX_SETS = 60;
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const time = value => Number.isSafeInteger(value) && value >= 0 && value <= 8_640_000_000_000_000;
 const text = (value, max = 160) => typeof value === 'string' && value.length <= max && !/[\x00-\x1f\x7f]/.test(value);
@@ -29,9 +31,20 @@ export function validateSnapshot(input) {
       Number.isSafeInteger(s.setNumber) && s.setNumber > 0 && Number.isSafeInteger(s.setCount) &&
       s.setCount >= s.setNumber && s.setCount <= 1000 && [null, 'L', 'R'].includes(s.side) &&
       typeof s.completed === 'boolean' && ['reps', 'hold', 'checklist'].includes(s.kind) && (s.next === null || text(s.next)));
+    // 1.1.1: every set of the exercise, in the order they are done, for the glasses' set list. Optional, so a
+    // snapshot saved by 1.1.0 still loads (it shows no list until the next change).
+    const sets = s.sets === undefined ? [] : s.sets;
+    requireThat(Array.isArray(sets) && sets.length <= MAX_SETS);
+    const current = s.current === undefined ? null : s.current;
+    requireThat(current === null || (Number.isSafeInteger(current) && current >= 0 && current < sets.length));
     selection = { sessionId: s.sessionId, workout: s.workout, exerciseId: s.exerciseId, name: s.name,
       setNumber: s.setNumber, setCount: s.setCount, side: s.side, completed: s.completed, kind: s.kind,
-      target: values(s.target), logged: values(s.logged), next: s.next };
+      target: values(s.target), logged: values(s.logged), next: s.next,
+      sets: sets.map(set => {
+        requireThat(object(set) && [null, 'L', 'R'].includes(set.side) && typeof set.done === 'boolean');
+        return { side: set.side, done: set.done, ...values(set) };
+      }),
+      current };
   }
   requireThat(Array.isArray(input.timers) && input.timers.length <= 3);
   const keys = new Set();

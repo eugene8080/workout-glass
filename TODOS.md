@@ -2,6 +2,42 @@
 
 Updated: 2026-12-10 (UTC).
 
+## v1.1.1: every set of the exercise on the glasses (opened 2026-12-10 UTC)
+
+From the developer's G2 test of 1.1.0: "on the G2, you cannot see your previous reps, only your current one."
+
+### Done (2026-12-10)
+
+- [x] Set list on the glasses: one line per set of the current exercise, in the left column.
+  - Markers: `-` done, `/` current, `o` still to do.
+  - Form (the developer's choice): `- 5 x 60kg`, with a plain ASCII `x` and no space before the unit.
+    One-sided: `- L 10 x 20kg`. Bodyweight: `- 5 reps` ("reps" fits, so it is kept). Timed hold: `- 30 s`.
+  - Done sets show what was logged. The current and later sets show the target or prefill that the phone
+    page's boxes show.
+  - During a rest, the set just ticked is `-` and the next set is `/`.
+  - Units as logged (kg or lb).
+  - Set order: the order the sets are done (left and right interleaved, as on the phone).
+- [x] Layout: the list sits in the bottom-left corner and grows upward. Its last line is level with the
+  bottom-right corner's last line, so with 4 sets it takes the bottom 4 line slots.
+  - It can grow to just under the top-left lines: x 8-144, y 83-272, 7 lines at the G2 font's 27 px line
+    pitch (measured in the simulator framebuffer). Nothing enters the clear centre (x 144-432, y 72-216).
+  - 2026-12-10: the developer chose these short lines with the centre clear. The rejected option was a wider
+    list reaching 56 px into the centre.
+  - After his first look (a top-aligned list: "too high. sets are supposed to be in the left bottom corner!")
+    the list was anchored to the bottom.
+  - More than 7 sets: a window of 6 sets that always holds the current set and the set before it when there
+    is one, then `+N more` for the sets left out.
+  - A line too wide for the 136 px column drops its unit, and only then (tested: every realistic line fits).
+    No unsided set of up to 12 reps under 100 loses it. Cases that do drop it: loads of 100 and more
+    (`/ R 12 x 102.5`); a few one-sided lines with half-kilo loads or 20+ reps (`o R 10 x 99.5`).
+- [x] Gym clock: moved from the bottom-left corner to its own line right under the rest timer, top right
+  (x 432-568, y 72-99, right-aligned). It is visible during rests.
+- [x] Checks: `npm run build`; `npm test` (48, with set-list tests); `npm run test:phone`;
+  `npm run test:simulator` (store screenshots redone, right 8 px clear; `store/screenshots/03-rest.png` is
+  his example, 4 sets on set 3/4); `npm run pack`: `.local/workout-glass-1.1.1.ehpk`, 2,171,961 bytes,
+  SHA-256 `1db5245db0385cce33bb15a717f6b37a23ae9ed1cdfbfb0c83c7f255942692f4`.
+- [ ] Upload 1.1.1 and test it on G2. Waits on: the developer's OK; the coordinator uploads.
+
 ## v1.1.0: a port of the developer's own workout app (opened 2026-12-10 UTC)
 
 ### Why 1.0.0 was replaced

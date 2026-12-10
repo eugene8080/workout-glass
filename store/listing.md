@@ -1,6 +1,6 @@
 # Workout Glass: Even Hub store listing
 
-Updated: 2026-12-10 (UTC), version 1.1.0. Copy each block into the Dev Portal field it names. All screenshots
+Updated: 2026-12-10 (UTC), version 1.1.1. Copy each block into the Dev Portal field it names. All screenshots
 and examples use invented data.
 
 ## Name
@@ -15,10 +15,11 @@ Your gym week on your glasses, set by set
 
 ## Description (2,000 characters or fewer)
 
-The same text without hard line wraps is in `store/description.txt` (1,913 characters), for
+The same text without hard line wraps is in `store/description.txt` (1,978 characters), for
 `--description-file`. Summary of what it says:
 
-- Glasses: the exercise and set, the reps and weight, the gym clock and the next exercise in the four corners;
+- Glasses: the exercise and set, every set of the exercise down the left side, the rest timer and gym clock
+  top right, the next exercise bottom right;
   press = set done and rest timer, press again = skip the rest, press on a timed hold = countdown that ticks
   the set; swipe = previous or next exercise; on a rest day swipe through saved workouts and press to use
   one today; double press closes the app.
@@ -44,6 +45,11 @@ phone sleeps, and every press is saved at once.
 right one. Every session is kept, the next time an exercise comes up its sets start from last time's weight
 and reps, and the Progress page shows each lift's trend, body weight and left-vs-right balance, week after
 week.
+
+## Release notes, version 1.1.1 (en)
+
+The glasses now show every set of the exercise in the bottom-left corner: done sets with what you logged, the
+current set and the sets to come. The gym clock moved under the rest timer.
 
 ## Release notes, version 1.1.0 (en)
 
@@ -81,7 +87,7 @@ Made by `npm run test:simulator` from the simulator's screenshot API (576 × 288
 
 1. `store/screenshots/01-pick.png`: rest day, pick a saved workout.
 2. `store/screenshots/02-set.png`: the first set with its reps and weight.
-3. `store/screenshots/03-rest.png`: rest timer with its end time.
+3. `store/screenshots/03-rest.png`: rest timer and gym clock; the set list on set 3 of 4 (two done, one current, one to come).
 4. `store/screenshots/04-next-exercise.png`: the next exercise.
 5. `store/screenshots/05-hold.png`: a timed hold counting down (left side).
 6. `store/screenshots/06-all-done.png`: every set done.

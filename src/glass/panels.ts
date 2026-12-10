@@ -1,18 +1,23 @@
-// What the glasses show: four corner panels of at most two lines each, as in Workout Glass 0.2.1.
+// What the glasses show: the corner panels of Workout Glass 0.2.1, with the 1.1.1 set list.
 //   top left     the exercise and "Set 2/3 L"
 //   top right    the first running timer ("REST 01:23" and its end time), else the app or gym state
-//   bottom left  the reps or hold time and weight for the set, and the gym clock
+//   gym line     the gym clock, right under the timer (1.1.1: it was the second line of the bottom-left corner)
+//   set list     bottom left, growing upward: every set of the exercise, one line per set (1.1.1)
 //   bottom right a second timer (left and right sides rest independently), else the next exercise
 // Port note: 0.2.1 read the snapshot over the network and showed how fresh it was ("LIVE"); here the
 // snapshot is in the same page, so that line shows the next exercise or a gesture hint instead.
-import { pxTruncate } from '@evenrealities/pretext';
+import { getTextWidth, pxTruncate } from '@evenrealities/pretext';
 import { timerPhase } from '../phone/glass-contract.js';
-import { WORKOUT_CORNERS } from './layout.ts';
+import { PANEL_LINES, SET_LIST, SET_LIST_LINES, WORKOUT_CORNERS } from './layout.ts';
 
 export type Values = { reps: number | null; seconds: number | null; weight: number | null; unit: string | null };
+/** One set: logged values when done; for a set to do, the target or prefill the phone page shows. */
+export type GlassSet = Values & { side: 'L' | 'R' | null; done: boolean };
 export type Selection = {
   sessionId: string; workout: string; exerciseId: string; name: string; setNumber: number; setCount: number;
   side: 'L' | 'R' | null; completed: boolean; kind: 'reps' | 'hold' | 'checklist'; target: Values; logged: Values; next: string | null;
+  /** Every set of the exercise in the order they are done, and the index of the selected one. */
+  sets?: GlassSet[]; current?: number | null;
 };
 export type Timer = { key: 'both' | 'L' | 'R'; exerciseId: string; name: string; setNumber: number; holdUntil: number | null; restUntil: number | null };
 export type Snapshot = {
@@ -27,11 +32,66 @@ export const duration = (seconds: number): string =>
   `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 export const clock = (at: number): string => new Date(at).toLocaleTimeString('en-GB', { hour12: false });
 
-/** Each panel: at most two lines, each truncated to its corner's width in the firmware font. */
-export const fit = (panels: string[]): string[] => panels.map((panel, i) => panel.split('\n').slice(0, 2)
-  .map(line => pxTruncate(line, WORKOUT_CORNERS[i].width - 1)).join('\n'));
+/** Markers of the set list, as the wearer asked: done, current, still to do. */
+export const MARK = { done: '-', current: '/', future: 'o' } as const;
+
+/**
+ * Each panel: at most as many lines as its box holds, each truncated to the box width in the firmware font.
+ * Empty lines are kept: they push the set list down to the bottom-left corner.
+ */
+export const fit = (panels: string[]): string[] => panels.map((panel, i) => panel.split('\n').slice(0, PANEL_LINES[i])
+  .map(line => (line ? pxTruncate(line, WORKOUT_CORNERS[i].width - 1) : line)).join('\n'));
+
+/**
+ * Anchor a block of lines to the bottom of the set list box: the last line sits on the bottom line of the
+ * display's corners (level with the bottom-right corner's last line), and the list grows upward.
+ */
+export const bottomAligned = (lines: string[], height = SET_LIST_LINES): string =>
+  [...Array(Math.max(0, height - lines.length)).fill(''), ...lines.slice(-height)].join('\n');
+/** Widest set line that fits the list column (one pixel spare, as fit() leaves). */
+export const SET_LINE_MAX = SET_LIST.width - 1;
 
 const left = (until: number, now: number): string => duration(Math.max(0, Math.ceil((until - now) / 1000)));
+/** 102.5 -> "102.5", 60 -> "60": at most two decimals, no trailing zeros. */
+const num = (n: number): string => String(Math.round(n * 100) / 100);
+
+/**
+ * What one set is, in the wearer's short form: "5 x 60kg" (plain ASCII x, no space before the unit), "5 reps"
+ * for bodyweight, "30 s" for a timed hold.
+ */
+export function setText(set: Values, kind: Selection['kind'], withUnit = true): string {
+  if (kind === 'hold') return `${set.seconds == null ? '--' : num(set.seconds)} s`;
+  if (kind === 'checklist') return 'Tick off';
+  const reps = set.reps == null ? '--' : num(set.reps);
+  return set.weight ? `${reps} x ${num(set.weight)}${withUnit && set.unit ? set.unit : ''}` : `${reps} reps`;
+}
+
+/**
+ * One line: marker, then L or R for one-sided work, then the set. A line too wide for the column (heavy plates,
+ * lb, a side letter) drops its unit first; anything still too wide is cut by fit().
+ */
+export function setLine(set: GlassSet, kind: Selection['kind'], current: boolean): string {
+  const marker = set.done ? MARK.done : current ? MARK.current : MARK.future;
+  const line = (withUnit: boolean): string => `${marker} ${set.side ? set.side + ' ' : ''}${setText(set, kind, withUnit)}`;
+  const full = line(true);
+  return getTextWidth(full) <= SET_LINE_MAX ? full : line(false);
+}
+
+/**
+ * The set list, at most `budget` lines. When the sets do not fit, a window that always holds the current set
+ * and the set before it when possible, ending with "+N more" for the sets left out (before or after it).
+ */
+export function setListLines(sel: Selection, budget = SET_LIST_LINES): string[] {
+  const sets = sel.sets ?? [];
+  if (!sets.length || budget < 1) return [];
+  const current = sel.current != null && sel.current < sets.length ? sel.current : Math.max(0, sets.findIndex(s => !s.done));
+  const lines = sets.map((set, i) => setLine(set, sel.kind, i === current));
+  if (lines.length <= budget) return lines;
+  const room = budget - 1;
+  if (room < 1) return [lines[current]];
+  const start = Math.max(0, Math.min(current - 1, lines.length - room));
+  return [...lines.slice(start, start + room), `+${lines.length - room} more`];
+}
 
 export function workoutPanels(snapshot: Snapshot, now: number, extra: Extra = {}): string[] {
   const gym = snapshot.gym;
@@ -41,10 +101,10 @@ export function workoutPanels(snapshot: Snapshot, now: number, extra: Extra = {}
   if (extra.pick) {
     const p = extra.pick;
     return fit(['WORKOUT GLASS\nRest day', `${p.name}\n${p.exercises} exercise${p.exercises === 1 ? '' : 's'}`,
-      `Press: use today\n${gymLine}`, `Swipe: change\n${p.position} of ${p.total}`]);
+      bottomAligned(['Press: use', 'it today']), `Swipe: change\n${p.position} of ${p.total}`, gymLine]);
   }
   const s = snapshot.selection;
-  if (!s || extra.empty) return fit(['WORKOUT GLASS\nRest day', 'No workouts saved\nAdd one on the phone', gymLine, '']);
+  if (!s || extra.empty) return fit(['WORKOUT GLASS\nRest day', 'No workouts saved\nAdd one on the phone', '', '', gymLine]);
   // As in 0.2.1, an ended timer stays on screen as DONE (the cue to start the next set) until the next set.
   const timers = snapshot.timers.map(timer => ({ timer, phase: timerPhase(timer, now) }));
   const first = timers[0];
@@ -53,16 +113,18 @@ export function workoutPanels(snapshot: Snapshot, now: number, extra: Extra = {}
       `End ${clock(first.phase.until!)}`].join('\n')
     : `${finished ? 'GYM DONE' : 'WORKOUT GLASS'}\n${s.workout}`;
   const exercise = `${s.name}\n${s.completed ? 'Done' : 'Set'} ${s.setNumber}/${s.setCount}${s.side ? ' ' + s.side : ''}`;
-  const v = s.logged, target = s.target;
-  const reps = v.reps ?? (s.completed ? null : target.reps), seconds = v.seconds ?? (s.completed ? null : target.seconds);
-  const weight = v.weight ?? (s.completed ? null : target.weight), unit = v.unit ?? target.unit;
-  const values = `${s.kind === 'checklist' ? 'Checklist' : s.kind === 'hold' ? (seconds ?? '--') + 's' : (reps ?? '--') + ' reps'}${weight == null ? '' : ' / ' + weight + (unit ? ' ' + unit : '')}`;
-  const metrics = `${values}\n${gymLine}`;
+  // The set list; a snapshot saved before 1.1.1 has no sets, so it shows the selected set's values as 1.1.0 did.
+  let list = setListLines(s);
+  if (!list.length) {
+    const v = s.logged, target = s.target;
+    const pick = (a: number | null, b: number | null): number | null => a ?? (s.completed ? null : b);
+    list = [setText({ reps: pick(v.reps, target.reps), seconds: pick(v.seconds, target.seconds), weight: pick(v.weight, target.weight), unit: v.unit ?? target.unit }, s.kind)];
+  }
   const others = timers.slice(1).map(({ timer, phase }) => `${timer.key} ${phase.phase}${phase.phase === 'DONE' ? '' : ' ' + left(phase.until!, now)}`);
   const secondary = others.length ? others.join('\n')
     : extra.allDone ? `All sets done\n${finished ? '' : 'Press: finish gym'}`
       : s.next ? `Next\n${s.next}` : s.completed ? 'Last exercise\nPress: finish' : '';
-  return fit([primary, exercise, metrics, secondary]);
+  return fit([primary, exercise, bottomAligned(list), secondary, gymLine]);
 }
 
 export function encodePanels(panels: string[]): string { return JSON.stringify(panels); }

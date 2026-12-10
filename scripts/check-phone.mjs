@@ -23,6 +23,8 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const today = new Date();
 const weekday = (target) => { const d = new Date(today); d.setDate(d.getDate() - ((d.getDay() - target + 7) % 7)); return iso(d); };
 const MON = weekday(1), THU = weekday(4);
+// A Thursday after today: scheduled, with no synthetic history yet, so ticking starts from a clean log.
+const NEXT_THU = (() => { const d = new Date(today); d.setDate(d.getDate() + ((4 - d.getDay() + 7) % 7 || 7)); return iso(d); })();
 const data = demoData(today);
 export const PAGES = [
   ['week', '#/'],
@@ -103,7 +105,7 @@ async function tour(scheme) {
 async function interactions(page) {
   const state = () => page.evaluate(() => window.__wg.state());
   // Exercise page: tick a set; the rest timer starts on the phone and on the glasses, which move to the next set.
-  await page.evaluate(h => { location.hash = h; }, `#/day/thu/0?date=${THU}`);
+  await page.evaluate(h => { location.hash = h; }, `#/day/thu/0?date=${NEXT_THU}`);
   await page.locator('[data-action="toggle"][data-i="0"]').click();
   await page.locator('[data-timer="both"] .timer-time').waitFor();
   let s = await state();
@@ -112,7 +114,14 @@ async function interactions(page) {
   assert.ok(s.snapshot.timers.some(t => t.restUntil), 'rest published to the glasses');
   assert.ok(s.snapshot.gym && s.snapshot.gym.finishedAt === null, 'first tick started the gym clock');
   assert.match(s.panels[0], /^REST /);
-  result.checks.push('tick on the phone: rest timer on the phone and the glasses; glasses on the next set; gym clock started');
+  // 1.1.1: the set list (the ticked set done, the next current, the last to come) and the gym clock line.
+  const list = s.panels[2].split('\n').filter(Boolean);
+  assert.equal(list.length, 3);
+  assert.match(list[0], /^- 8 x [\d.]+kg$/);
+  assert.match(list[1], /^\/ 8 x [\d.]+kg$/);
+  assert.match(list[2], /^o 8 x [\d.]+kg$/);
+  assert.match(s.panels[4], /^Gym \d\d:\d\d$/);
+  result.checks.push('tick on the phone: rest timer on the phone and the glasses; glasses on the next set; set list "- / o"; gym clock under the timer');
   // The glasses press skips that rest; a second press ticks set 2; the phone page follows.
   await page.evaluate(() => window.__wg.glasses.press());
   s = await state();
