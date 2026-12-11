@@ -21,7 +21,7 @@ import { renderProgress } from "./progress.js";
 import { STYLES, loadAppearance, saveAppearance, loadAllStyleFonts, watchAppearance } from "./theme.js";
 import { icon } from "./icons.js";
 import { deviceGet, deviceSet } from "./device.js";
-import { h, iso, parseISO, todayISO, sundayOf, dateForDay, fmtDate, fmtTime, sideName, prefs, savePrefs, formatSets, askConfirm, logUnit } from "./util.js";
+import { h, iso, parseISO, todayISO, sundayOf, dateForDay, fmtDate, fmtTime, sideName, prefs, savePrefs, formatSets, askConfirm, logUnit, ERASE_PHRASE, eraseConfirmed } from "./util.js";
 import { parseBackup, backupDocument } from "../storage/store.ts";
 import { workoutPanels } from "../glass/panels.ts";
 
@@ -1257,6 +1257,21 @@ function viewSettings() {
       <div class="row"><button class="btn" data-action="import-text">Restore</button></div>
     </details>
     <div id="import-problems" role="status"></div>
+
+    <h2>Delete all data</h2>
+    <div class="account erase">
+      <p>Deletes everything Workout Glass keeps on this phone: every logged workout and its history, body weight,
+        pain ratings, the workouts you wrote, form-video links, settings and appearance. The app then starts again
+        with the starter plan, as on a new install.</p>
+      <p><strong>This cannot be undone.</strong> Download or copy a backup first if you might want any of it back.</p>
+      <details class="help">
+        <summary>Delete all data…</summary>
+        <label for="erase-confirm">To confirm, type <strong>${ERASE_PHRASE}</strong></label>
+        <input id="erase-confirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="erase-note">
+        <p id="erase-note" class="small muted">The button stays off until the words match.</p>
+        <div class="row"><button class="btn btn-danger" data-action="erase" disabled>Delete all data</button></div>
+      </details>
+    </div>
     <p class="small muted settings-foot">Workout Glass ${h(appVersion)} · MIT licence · Not medical advice.</p>`;
 
   const changePref = (key, value) => {
@@ -1269,6 +1284,10 @@ function viewSettings() {
   app.querySelector("#pain-limit").addEventListener("change", (e) => changePref("painLimit", Number(e.target.value)));
   wireAppearance(app.querySelector(".appearance"));
   glassSettings(app.querySelector("#glass-settings-host"));
+  // The delete button is enabled only while the typed words match (eraseConfirmed in util.js).
+  const eraseInput = app.querySelector("#erase-confirm");
+  const eraseButton = app.querySelector('[data-action="erase"]');
+  eraseInput.addEventListener("input", () => { eraseButton.disabled = !eraseConfirmed(eraseInput.value); });
   const out = app.querySelector("#export-out");
   // A download may do nothing inside the Even app, so every export also shows its text with a Copy button.
   const showOutput = (label, text) => {
@@ -1312,6 +1331,9 @@ function viewSettings() {
       case "import-text":
         await restore(app.querySelector("#import-text").value);
         break;
+      case "erase":
+        await eraseEverything(eraseInput, eraseButton);
+        break;
     }
   });
 
@@ -1327,6 +1349,25 @@ function showProblems(problems) {
   const el = app.querySelector("#import-problems");
   if (!el) return;
   el.innerHTML = problems.length ? `<div class="card"><p><strong>Backup refused. Nothing was changed.</strong></p><ul class="small">${problems.map(p => `<li>${h(p)}</li>`).join("")}</ul></div>` : "";
+}
+
+/**
+ * Delete all data, then restart the app as a first run. The typed words are checked again here, so the action
+ * cannot run from a stale or scripted click. Timers stop first so nothing saves during the erase; the reload
+ * drops every in-memory state (the glasses selection, the gym clock, unsaved boxes) along with the data.
+ */
+async function eraseEverything(input, button) {
+  if (!eraseConfirmed(input?.value)) { toast(`Type ${ERASE_PHRASE} to confirm.`); return; }
+  button.disabled = true;
+  input.disabled = true;
+  stopAllTimers();
+  try {
+    await store.eraseAll();
+  } catch (err) {
+    // The store is sealed either way; the restarted app shows whatever the phone still holds.
+    console.error("Delete all data: a removal was refused", err);
+  }
+  location.reload();
 }
 
 // Check the whole backup first; replace the data only when it is valid and you confirm.

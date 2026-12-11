@@ -334,3 +334,65 @@ test('per-device settings persist in one record', async () => {
   assert.deepEqual(again.get('appearance'), { mode: 'dark', style: 'mono' });
   assert.equal(again.get('planDrafts'), null);
 });
+
+// 'Delete all data' (Settings): every key removed, the index last, nothing written after, and the next start is a
+// first run with the starter program.
+test('eraseAll removes every record, the settings and the glasses state; the next start is a first run', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.setProgramText(`${PROGRAM}\nWORKOUT - Extra\n- Push-up: 3x10\n`);
+  await store.saveSession(session('2026-11-02', 'mon'));
+  await store.saveSession(session('2026-12-07', 'mon'));
+  await store.setPrefs({ unit: 'lb', rest: 60, painLimit: 4 });
+  await store.setMedia('goblet-squat', { video: 'https://youtu.be/abcdefghijk' });
+  new DeviceSettings(store.kv).set('appearance', { mode: 'dark', style: 'mono' });
+  store.kv.setJSON('wg:glass', { selection: { exerciseId: 'goblet-squat' } });
+  await store.flush();
+  assert.ok(backend.values.size >= 8, `seeded ${backend.values.size} keys`);
+
+  backend.writes = [];
+  await store.eraseAll();
+  assert.equal(backend.values.size, 0, `left behind: ${[...backend.values.keys()].join(', ')}`);
+  assert.deepEqual(backend.writes.at(-1), [META_KEY, ''], 'the index is removed last');
+  assert.ok(backend.writes.every(([, value]) => value === ''), 'an erase only removes');
+
+  // A late save (the glasses state on the next tick, a timer) cannot recreate a key before the restart.
+  store.kv.setJSON('wg:glass', { selection: null });
+  await store.saveSession(session('2026-12-08', 'tue'));
+  await store.flush();
+  assert.equal(backend.values.size, 0, 'nothing is written after the erase');
+  assert.equal(store.kv.isSealed, true);
+
+  const again = await open(backend);
+  assert.equal(again.firstRun, true);
+  assert.equal(again.data.programText, PROGRAM);
+  assert.deepEqual(again.data.sessions, {});
+  assert.deepEqual(again.data.media, {});
+  assert.equal(again.data.prefs, null);
+  await again.kv.load(['wg:device']);
+  assert.equal(new DeviceSettings(again.kv).get('appearance'), null);
+});
+
+test('an interrupted erase (the index removal refused) reads back as the starter program and no history', async () => {
+  const backend = new MemoryBackend();
+  const store = await open(backend);
+  await store.setProgramText(`${PROGRAM}\nWORKOUT - Extra\n- Push-up: 3x10\n`);
+  await store.saveSession(session('2026-12-07', 'mon'));
+  await store.flush();
+  backend.refuse = key => key === META_KEY;
+  await assert.rejects(store.eraseAll(1, 1));
+  assert.ok(backend.values.has(META_KEY), 'the index is still there');
+  const again = await open(backend);
+  assert.equal(again.firstRun, false);
+  assert.equal(again.data.programText, PROGRAM, 'its program record is gone: the starter program');
+  assert.deepEqual(again.data.sessions, {}, 'its months are gone: no history');
+});
+
+test('the delete confirmation needs the exact words, ignoring case and extra spaces', async () => {
+  const { ERASE_PHRASE, eraseConfirmed } = await import('../src/phone/util.js');
+  assert.equal(ERASE_PHRASE, 'DELETE ALL');
+  for (const typed of ['DELETE ALL', 'delete all', '  Delete   All ', 'DELETE ALL']) assert.equal(eraseConfirmed(typed), true, typed);
+  for (const typed of ['', 'DELETE', 'DELETEALL', 'DELETE ALL!', 'delete everything', 'ALL DELETE', null, undefined]) {
+    assert.equal(eraseConfirmed(typed), false, String(typed));
+  }
+});

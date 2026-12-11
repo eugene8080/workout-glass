@@ -70,7 +70,8 @@ async function tour(scheme) {
   await blockExternal(context, blocked);
   const seed = portStorage(data, { mode: 'auto', style: 'mono' });
   await context.addInitScript(entries => {
-    if (!localStorage.getItem('wg:meta')) for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v);
+    // Seed only an empty store, and never after the 'Delete all data' check (its flag lives for this tab).
+    if (!localStorage.getItem('wg:meta') && !sessionStorage.getItem('wg-check-erased')) for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v);
   }, seed);
   const page = await context.newPage();
   const errors = [], requests = [];
@@ -180,6 +181,31 @@ async function interactions(page) {
   await page.getByRole('heading', { name: 'Settings' }).waitFor();
   assert.equal(await page.evaluate(() => Object.keys(window.__wg.store.data.sessions).length), before);
   result.checks.push('data survives a reload');
+  // Delete all data: the button stays off until the typed words match; then everything goes and the app restarts
+  // as a first run with the starter plan.
+  assert.ok(before > 0, 'there is history to delete');
+  await page.locator('details.help summary', { hasText: 'Delete all data' }).click();
+  const eraseButton = page.locator('[data-action="erase"]');
+  assert.equal(await eraseButton.isDisabled(), true, 'off before anything is typed');
+  await page.fill('#erase-confirm', 'delete everything');
+  assert.equal(await eraseButton.isDisabled(), true, 'off for the wrong words');
+  await page.fill('#erase-confirm', 'DELETE ALL');
+  assert.equal(await eraseButton.isDisabled(), false, 'on for DELETE ALL');
+  await page.locator('.erase').screenshot({ path: `${local}phone-erase-light.png` });
+  await page.evaluate(() => sessionStorage.setItem('wg-check-erased', '1'));
+  await Promise.all([page.waitForEvent('load'), eraseButton.click()]);
+  await page.waitForFunction(() => !!window.__wg?.store);
+  const after = await page.evaluate(() => ({
+    sessions: Object.keys(window.__wg.store.data.sessions).length,
+    firstRun: window.__wg.store.firstRun,
+    program: window.__wg.store.data.programText,
+    keys: Object.keys(localStorage).filter(k => k.startsWith('wg:')).sort(),
+  }));
+  assert.equal(after.sessions, 0, 'no history after the delete');
+  assert.equal(after.firstRun, true, 'the restart is a first run');
+  assert.match(after.program, /^MONDAY - Legs$/m, 'the starter plan is back');
+  assert.ok(!after.keys.some(k => /^wg:\d+:(s:|media|prefs)/.test(k)), `no history, media or prefs records remain: ${after.keys.join(', ')}`);
+  result.checks.push('delete all data: the button stays off until DELETE ALL is typed; afterwards no history, the starter plan, a first run');
 }
 
 try {

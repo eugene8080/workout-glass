@@ -76,6 +76,11 @@ right one. Every session is kept, the next time an exercise comes up its sets st
 and reps, and the Progress page shows each lift's trend, body weight and left-vs-right balance, week after
 week.
 
+## Release notes, version 1.1.7 (en)
+
+Settings has Delete all data: it deletes every workout, your history and settings from the phone and starts
+again with the starter plan. It only works after you type DELETE ALL.
+
 ## Release notes, version 1.1.6 (en)
 
 The example program is now a standard four-day split: Legs, Push, Pull and Cardio, and every exercise in it has a
@@ -126,6 +131,7 @@ camera or photo album. Form-video links open YouTube outside the app only when y
   tracking. It has no network permission, and its content security policy allows no external connections.
 - Export and restore happen only when you start them, on the Settings page.
 - Uninstalling Workout Glass removes its stored data from your phone. Download or copy a backup first.
+- Settings > Delete all data removes everything without uninstalling (you type DELETE ALL to confirm).
 - Workout Glass does not read your name, email, location or any other personal information.
 
 ## Third-party services

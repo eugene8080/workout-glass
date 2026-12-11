@@ -3,7 +3,7 @@
 A gym logbook for your week that runs your workout on Even Realities G2 glasses, set by set, with rest timers,
 while your phone stays in your pocket. Everything is stored on your phone. There is no account and no server.
 
-Status: version 1.1.6, built for Even Hub. Not medical advice.
+Status: version 1.1.7, built for Even Hub. Not medical advice.
 
 | Set | Rest | Timed hold |
 | --- | --- | --- |
@@ -54,7 +54,8 @@ The glasses follow the exercise you open on the phone, and the phone page follow
 - **Progress**: weekly stats, all lifts on one chart (actual or relative, heaviest set or estimated 1-rep max,
   sides, 1M/3M/6M/All), body weight, left vs right balance, full history.
 - **Settings**: default unit, rest timer, pain limit, three styles in light and dark, CSV export, and a full
-  backup (download or copy) with a validated restore (file or pasted text).
+  backup (download or copy) with a validated restore (file or pasted text). Delete all data wipes the phone's
+  copy and restarts with the starter plan, once you type DELETE ALL.
 
 ## Build and check
 
@@ -66,7 +67,7 @@ npm run build           # type check and Vite build into dist/
 npm test                # unit tests: storage, glasses loop, input, layout, writer, parser
 npm run test:phone      # phone page at 390 px, light and dark (Playwright, Microsoft Edge)
 npm run test:simulator  # a whole workout from the glasses in the Even Hub simulator; store screenshots
-npm run pack            # .local/workout-glass-1.1.6.ehpk
+npm run pack            # .local/workout-glass-1.1.7.ehpk
 ```
 
 `npm run dev` serves the app at `http://127.0.0.1:5190/`. Add `?browser=1` to use the phone page in a normal
@@ -84,7 +85,8 @@ backup validation, `src/glass/` the glasses display, gestures and tick loop, `sr
 - No account, no server, no analytics. The app has no permissions (`"permissions": []`), so it cannot use the
   network, and its content security policy allows no external connections.
 - Your data is stored only on your phone, in the Even Realities app's storage for Workout Glass. Uninstalling
-  the app deletes it: download or copy a backup first.
+  the app deletes it: download or copy a backup first. Settings > Delete all data deletes it without
+  uninstalling.
 
 ## Licence and credits
 

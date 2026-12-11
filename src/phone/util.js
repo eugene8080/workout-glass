@@ -62,6 +62,12 @@ export function formatSets(sets, unit = prefs.unit) {
 }
 
 // An in-page confirmation (the artifact viewer blocks the browser's own confirm dialog).
+/** The words to type before 'Delete all data' works (Settings). Matched ignoring case and extra spaces. */
+export const ERASE_PHRASE = "DELETE ALL";
+export function eraseConfirmed(typed) {
+  return String(typed ?? "").trim().replace(/\s+/g, " ").toUpperCase() === ERASE_PHRASE;
+}
+
 export function askConfirm(message, okLabel = "Confirm") {
   return new Promise((resolve) => {
     const wrap = document.createElement("div");
