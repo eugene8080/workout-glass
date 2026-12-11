@@ -431,6 +431,28 @@ export class DeviceStore {
     for (const key of keysFor(old)) this.kv.remove(key);
   }
 
+  /**
+   * 'Delete all data': remove every key Workout Glass keeps on this phone (each record of the current
+   * generation, the per-device settings and the glasses state), the index last, then seal the store and wait
+   * until every removal is written. Older generations were already removed by rewriteAll(). The index goes
+   * last so that an interrupted erase leaves an index whose records are missing, which init() reads as empty
+   * months and the starter program; deleting again finishes the job. The caller restarts the app afterwards,
+   * and the restart is a first run. Throws when a removal is still refused after the retries.
+   */
+  async eraseAll(retries = 4, retryMs = 500): Promise<void> {
+    for (const key of [...keysFor(this.meta), DEVICE_KEY, GLASS_KEY]) this.kv.remove(key);
+    this.kv.remove(META_KEY);
+    this.kv.seal();
+    this.data = { programText: this.defaultProgram, programUpdatedAt: 0, sessions: {}, media: {}, prefs: null };
+    for (let attempt = 0; ; attempt++) {
+      try { await this.kv.flush(); return; } catch (error) {
+        if (attempt >= retries) throw error;
+        // flush() retries the refused write itself; wait a little between attempts.
+        await new Promise(resolve => setTimeout(resolve, retryMs));
+      }
+    }
+  }
+
   /** No uploaded photos in this version: there is no backend to serve them from. */
   assetUrl(): null { return null; }
 

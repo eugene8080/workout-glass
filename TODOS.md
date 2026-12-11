@@ -2,6 +2,28 @@
 
 Updated: 2026-12-11 (UTC).
 
+## v1.1.7: Delete all data in Settings (opened 2026-12-11 UTC)
+
+The developer, 2026-12-11: "can we add an option to reset the app and delete all data. and make sure there's an
+extra step where they have to type something like specific like delete all".
+
+### Done (2026-12-11)
+
+- [x] Settings > Delete all data (bottom of the page): what it deletes, "This cannot be undone", a backup
+  reminder; inside a fold, a text box and a red button that stays disabled until the box reads DELETE ALL
+  (case and extra spaces ignored; `eraseConfirmed` in `src/phone/util.js`, checked again on click).
+- [x] `DeviceStore.eraseAll()` (`src/storage/store.ts`): removes every record of the current generation, the
+  per-device settings (`wg:device`) and the glasses state (`wg:glass`), the index (`wg:meta`) last, then seals
+  the write queue (`KeyValueStore.seal()`, `src/storage/kv.ts`) so a late save cannot recreate a key, and
+  waits for the removals (retries a refused one). The app then reloads and starts as a first run.
+- [x] Checks: `npm test` 68 (new: everything removed with the index last, nothing written after, next start a
+  first run; an interrupted erase reads back as the starter program and no history; the phrase rule);
+  `npm run test:phone` PASS with a new step (button off for no text and for wrong words, on for DELETE ALL;
+  after the reload no history, the starter plan, a first run). The glasses simulator check was not re-run (no
+  glasses code changed). Package `.local/workout-glass-1.1.7.ehpk` 3,080,546 bytes, SHA-256
+  1e567ba48e45d4a1919461f58ae8bffacc33fa905f469d5224000c428e4420ba.
+- [ ] Upload 1.1.7: needs the developer's OK. Not done.
+
 ## v1.1.6: the starter program becomes Legs / Push / Pull / Cardio (opened 2026-12-11 UTC)
 
 The developer, 2026-12-11: "better if you change the exercises to standard bodybuilding workout: legs push pull

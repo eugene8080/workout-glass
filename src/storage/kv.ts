@@ -43,6 +43,7 @@ export class KeyValueStore {
   private running = false;
   private waiters: Waiter[] = [];
   private failed = false;
+  private sealed = false;
   /** The last write error, cleared by the next successful write. */
   lastError: Error | null = null;
   /** Called once per failed write and once when writing recovers (with null). */
@@ -76,6 +77,8 @@ export class KeyValueStore {
   /** Throws ValueTooLargeError before changing anything when the value is over the limit. */
   set(key: string, value: string): void {
     if (typeof value !== 'string') throw new TypeError('KeyValueStore values must be strings');
+    // After seal() nothing new is queued: see seal().
+    if (this.sealed) return;
     if (value.length > MAX_VALUE_CHARS) throw new ValueTooLargeError(key, value.length);
     if (value === '') this.cache.delete(key); else this.cache.set(key, value);
     // delete + set moves the key to the end of the Map's insertion order.
@@ -91,6 +94,19 @@ export class KeyValueStore {
   /** An empty string is how the Even SDK clears a key. */
   remove(key: string): void {
     this.set(key, '');
+  }
+
+  /**
+   * Accept no more writes; values queued before this are still written. 'Delete all data' seals the store
+   * after queuing its removals, so a late save (the glasses state, a timer) cannot recreate a removed key
+   * before the app restarts. There is no unseal: the app reloads right after.
+   */
+  seal(): void {
+    this.sealed = true;
+  }
+
+  get isSealed(): boolean {
+    return this.sealed;
   }
 
   /** True while any write is queued or in flight. */
