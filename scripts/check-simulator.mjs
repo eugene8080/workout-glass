@@ -167,7 +167,7 @@ try {
   await holdTo('next exercise', async () => (await s()).selection?.exerciseId === 'side-plank');
   await hintIs('[hold] start');
   await shot('next-exercise');
-  await holdTo('hold running', panelsMatch(0, /^L HOLD \d\d:\d\d/));
+  await holdTo('hold running', panelsMatch(0, /^L ELAPSED \d\d:\d\d/));
   await hintIs('[hold] done');
   await shot('hold');
   await until('left hold ticked', async () => (await s()).selection?.side === 'R', 10_000);

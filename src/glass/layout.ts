@@ -19,11 +19,12 @@ const TOP = 16;
 /**
  * 1.1.3: the running timer is at the TOP CENTRE, centred on the display's centre line (x 288). The developer on
  * G2: "the REST and Hold timers should be in the middle top. they are not obvious enough on the top right
- * corner". Line 1 "REST 01:27" (or "L HOLD 00:45", "REST DONE"), line 2 its end time "End 12:36:18". The box is
- * as wide as the widest line it can show, measured in the G2 font ("R HOLD 59:59" 121 px, "End 00:00:00" 118 px,
- * "R HOLD 100:00" 133 px), so the corners beside it keep as much room as possible.
+ * corner". Line 1 "REST 01:27" (or "L ELAPSED 00:45", "DONE"), line 2 its end time "End 12:36:18". The box is
+ * as wide as the widest line it can show, measured in the G2 font ("R ELAPSED 100:00" 159 px, 1.1.8; before that
+ * "R HOLD 100:00" 127 px and a 136 px box; "End 00:00:00" 118 px), so the corners beside it keep as much room as
+ * possible.
  */
-export const TIMER_WIDTH = 136;
+export const TIMER_WIDTH = 162;
 export const TIMER_BOX: Rectangle = { x: DISPLAY.width / 2 - TIMER_WIDTH / 2, y: TOP, width: TIMER_WIDTH, height: 2 * LINE_HEIGHT };
 /** Top left: the exercise and "Set 3/4", up to the timer's left edge; a longer name is cut with an ellipsis. */
 export const TOP_LEFT: Rectangle = { x: 8, y: TOP, width: TIMER_BOX.x - 8, height: 2 * LINE_HEIGHT };

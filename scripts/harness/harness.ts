@@ -95,7 +95,7 @@ const source: GlassSource = {
     const live = snapshot.timers.find(t => t.key === keyOf(set));
     if (live?.holdUntil && now < live.holdUntil) finishSet(ex, set, now);          // end the hold early
     else if (live?.restUntil && now < live.restUntil) setTimer(null, keyOf(set));   // skip the rest
-    else if (ex.kind === 'hold') setTimer({ key: keyOf(set), exerciseId: ex.id, name: ex.name, setNumber: 1, holdUntil: now + HOLD_S * 1000, restUntil: null }, keyOf(set));
+    else if (ex.kind === 'hold') setTimer({ key: keyOf(set), exerciseId: ex.id, name: ex.name, setNumber: 1, holdUntil: now + HOLD_S * 1000, restUntil: null, holdFrom: now }, keyOf(set));
     else finishSet(ex, set, now);
     changed();
   },

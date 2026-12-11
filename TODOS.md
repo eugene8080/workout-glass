@@ -2,6 +2,25 @@
 
 Updated: 2026-12-11 (UTC).
 
+## v1.1.8: timed sets show ELAPSED counting up (opened 2026-12-11 UTC)
+
+The developer, 2026-12-11, starting the 20-minute bike: "it just says HOLD ... we should change HOLD to ELAPSED so it
+works for all exercises which involve time elapsed". He chose ELAPSED counting up (not a relabelled countdown).
+
+### Done (2026-12-11)
+
+- [x] Glasses: a timed set shows `ELAPSED 00:15`, counting up from 00:00 to its length, its end time below; then
+  DONE. A rest still counts down (`REST 01:27`). A snapshot from before 1.1.8 has no start time: its timed set shows
+  `TIME 00:45` (time left). `timerLine` in `src/glass/panels.ts`.
+- [x] Contract: timers carry an optional `holdFrom` (when the timed set started; `src/phone/glass-contract.js`,
+  refused when after `holdUntil` or without one); the phone sets it when a timed set starts.
+- [x] Timer box 162 px (was 136) for `R ELAPSED 100:00` (159 px in the G2 font); the top corners are 199 px each.
+- [x] Checks: `npm test` 70 (new: ELAPSED from 00:00 to 19:59 then DONE, both sides, rest still counting down,
+  old snapshots show TIME, the contract keeps/refuses `holdFrom`; the width sweep covers ELAPSED and TIME);
+  `npm run test:simulator` PASS (`store/screenshots/05-hold.png` now `L ELAPSED`; the other six differ only in
+  clock times and are kept); `npm run test:phone` PASS.
+- [ ] Not uploaded. The portal's 05-hold screenshot still shows `L HOLD`; replace it when 1.1.8 is submitted.
+
 ## v1.1.7: Delete all data in Settings (opened 2026-12-11 UTC)
 
 The developer, 2026-12-11: "can we add an option to reset the app and delete all data. and make sure there's an

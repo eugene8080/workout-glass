@@ -53,10 +53,12 @@ export function validateSnapshot(input) {
       text(t.name) && Number.isSafeInteger(t.setNumber) && t.setNumber > 0 &&
       (t.holdUntil === null || time(t.holdUntil)) && (t.restUntil === null || time(t.restUntil)) &&
       (t.holdUntil !== null || t.restUntil !== null) &&
-      (t.holdUntil === null || t.restUntil === null || t.restUntil >= t.holdUntil));
+      (t.holdUntil === null || t.restUntil === null || t.restUntil >= t.holdUntil) &&
+      // 1.1.8: when a timed set started, so the glasses can count it up. Optional: older snapshots have none.
+      (t.holdFrom === undefined || t.holdFrom === null || (time(t.holdFrom) && t.holdUntil !== null && t.holdFrom <= t.holdUntil)));
     keys.add(t.key);
     return { key: t.key, exerciseId: t.exerciseId, name: t.name, setNumber: t.setNumber,
-      holdUntil: t.holdUntil, restUntil: t.restUntil };
+      holdUntil: t.holdUntil, restUntil: t.restUntil, holdFrom: t.holdFrom ?? null };
   }).sort((a, b) => a.key.localeCompare(b.key));
   requireThat(!timers.length || (gym !== null && gym.finishedAt === null));
   return { schemaVersion: GLASS_SCHEMA, version: input.version, runId: input.runId, gym, selection,

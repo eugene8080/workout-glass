@@ -24,7 +24,7 @@ export type Selection = {
   /** Every set of the exercise in the order they are done, and the index of the selected one. */
   sets?: GlassSet[]; current?: number | null;
 };
-export type Timer = { key: 'both' | 'L' | 'R'; exerciseId: string; name: string; setNumber: number; holdUntil: number | null; restUntil: number | null };
+export type Timer = { key: 'both' | 'L' | 'R'; exerciseId: string; name: string; setNumber: number; holdUntil: number | null; restUntil: number | null; holdFrom?: number | null };
 export type Snapshot = {
   gym: { startedAt: number; finishedAt: number | null } | null; selection: Selection | null; timers: Timer[];
 };
@@ -79,6 +79,22 @@ export const bottomAligned = (lines: string[], height = SET_LIST_LINES): string 
 export const SET_LINE_MAX = SET_LIST.width - 1;
 
 const left = (until: number, now: number): string => duration(Math.max(0, Math.ceil((until - now) / 1000)));
+
+/**
+ * One timer's first line. A rest counts down ("REST 01:27"). A timed set counts UP from its start, "ELAPSED 00:15"
+ * up to its length (1.1.8; the developer, starting a 20-minute bike: "change HOLD to ELAPSED so it works for all
+ * exercises which involve time elapsed"); its end time stays on the line below. A snapshot saved before 1.1.8 has
+ * no start time, so its timed set shows the time left as "TIME 00:45". An ended timer is "DONE".
+ */
+export function timerLine(timer: Timer, phase: { phase: 'HOLD' | 'REST' | 'DONE'; until: number | null }, now: number, prefix: string): string {
+  if (phase.phase === 'DONE') return `${prefix}DONE`;
+  if (phase.phase === 'REST') return `${prefix}REST ${left(phase.until!, now)}`;
+  if (typeof timer.holdFrom === 'number' && timer.holdUntil !== null) {
+    const total = Math.round((timer.holdUntil - timer.holdFrom) / 1000);
+    return `${prefix}ELAPSED ${duration(Math.min(total, Math.max(0, Math.floor((now - timer.holdFrom) / 1000))))}`;
+  }
+  return `${prefix}TIME ${left(phase.until!, now)}`;
+}
 /** 102.5 -> "102.5", 60 -> "60": at most two decimals, no trailing zeros. */
 const num = (n: number): string => String(Math.round(n * 100) / 100);
 
@@ -212,7 +228,7 @@ export function workoutPanels(snapshot: Snapshot, now: number, extra: Extra = {}
   // The top centre shows only what is counting, so a glance tells "resting" from "go". With no timer it is
   // empty, except once the gym is finished: "GYM DONE" confirms the finish where the eye now looks.
   const primary = first
-    ? [`${first.timer.key === 'both' ? '' : first.timer.key + ' '}${first.phase.phase}${first.phase.phase === 'DONE' ? '' : ' ' + left(first.phase.until!, now)}`,
+    ? [timerLine(first.timer, first.phase, now, first.timer.key === 'both' ? '' : `${first.timer.key} `),
       `End ${clock(first.phase.until!)}`].join('\n')
     : finished ? 'GYM DONE' : '';
   const exercise = `${s.name}\n${s.completed ? 'Done' : 'Set'} ${s.setNumber}/${s.setCount}${s.side ? ' ' + s.side : ''}`;
@@ -223,7 +239,7 @@ export function workoutPanels(snapshot: Snapshot, now: number, extra: Extra = {}
     const pick = (a: number | null, b: number | null): number | null => a ?? (s.completed ? null : b);
     list = [setText({ reps: pick(v.reps, target.reps), seconds: pick(v.seconds, target.seconds), weight: pick(v.weight, target.weight), unit: v.unit ?? target.unit }, s.kind)];
   }
-  const others = timers.slice(1).map(({ timer, phase }) => `${timer.key} ${phase.phase}${phase.phase === 'DONE' ? '' : ' ' + left(phase.until!, now)}`);
+  const others = timers.slice(1).map(({ timer, phase }) => timerLine(timer, phase, now, `${timer.key} `));
   // 1.1.2: what a long press does is on the hint line, so these lines no longer say "Press: ...".
   const secondary = others.length ? others.join('\n')
     : extra.allDone ? 'All sets done' : s.next ? `Next\n${s.next}` : s.completed ? 'Last exercise' : '';
