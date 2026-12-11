@@ -23,7 +23,10 @@ whose program is mostly lower-body work; six of the 14 starter exercises had no 
   cases, rows not drawn as a bike); `npm run build`; `npm run test:phone` PASS, `store/phone/` redrawn;
   package `.local/workout-glass-1.1.5.ehpk` 2,656,757 bytes, SHA-256
   6d06aaa2b80c0d9f4e6db82f39618ce644b5df27afe994c81f535b63d848fbf0.
-- [ ] Upload 1.1.5 to beta: needs the developer's OK. Not done.
+- [x] Uploaded and promoted to beta 2026-12-11 (the developer chose 'Upload 1.1.5 only'): `evenhub ls` shows
+  1.1.5 on beta, 2,656,757 bytes; `evenhub download 1.1.5` hashes the same as the local package.
+- [ ] Submission: see `store/listing.md`, 'Submission sheet'. Waits on the developer: Privacy and terms (the
+  developer's contact telephone and address), then Submit for review. 1.1.5 is selected and the Routines entry is saved.
 
 ## v1.1.4: fold old done sets in the set list (opened 2026-12-10 UTC)
 
