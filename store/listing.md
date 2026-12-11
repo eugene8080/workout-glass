@@ -11,12 +11,12 @@ Portal: hub.evenrealities.com > My projects > Workout Glass > Store listing. Che
 | --- | --- | --- |
 | Basic info | done | Name `Workout Glass`; tagline below (set with `evenhub update`, 2026-12-11) |
 | App icon | done | `store/icon/icon-24.png` (set with `evenhub update --icon`, 2026-12-10) |
-| Cover and screenshots | done | The 7 files in `store/screenshots/`, uploaded in this order: 03-rest (cover), 01-pick, 02-set, 04-next-exercise, 05-hold, 06-all-done, 07-gym-done; environment Interior > Home (the portal has no gym photo) |
+| Cover and screenshots | done (5th to replace) | The 7 files in `store/screenshots/`, uploaded in this order: 03-rest (cover), 01-pick, 02-set, 04-next-exercise, 05-hold, 06-all-done, 07-gym-done; environment Interior > Home (the portal has no gym photo) |
 | App description | done | `store/description.txt` (1,971 characters as the portal counts); Category **Health**; tags gym, workout, strength, fitness, timer |
 | Accounts and paid features | done | Own account No, own API key No, own backend No, in-app purchases No |
 | Permissions | done | None (`app.json` permissions `[]`) |
 | Privacy and terms | **open** | The portal's policy generator. Its first page needs a contact telephone and address, which it prints in the public policy; name and email come from the developer profile. The developer enters these. |
-| Publish to hub | open | **Do in one sitting, after Privacy and terms** (the page keeps these only until it reloads; checked 2026-12-11): Select build > **v1.1.7** (on beta since 2026-12-11) > Confirm; Optional challenge 'Create with Even Hub: Daily Utility' > Add to submission > Track **Routines** > paste the entry text below > Save selection; then **Submit for review**. |
+| Publish to hub | open | **Do in one sitting, after Privacy and terms** (the page keeps these only until it reloads; checked 2026-12-11): Select build > **v1.1.8** (on beta since 2026-12-11) > Confirm; Optional challenge 'Create with Even Hub: Daily Utility' > Add to submission > Track **Routines** > paste the entry text below > Save selection; then **Submit for review**. |
 
 ### Challenge entry text ('How does your app fit this track?', 687 characters)
 
