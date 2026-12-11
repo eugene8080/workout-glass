@@ -22,7 +22,8 @@ extra step where they have to type something like specific like delete all".
   after the reload no history, the starter plan, a first run). The glasses simulator check was not re-run (no
   glasses code changed). Package `.local/workout-glass-1.1.7.ehpk` 3,080,546 bytes, SHA-256
   1e567ba48e45d4a1919461f58ae8bffacc33fa905f469d5224000c428e4420ba.
-- [ ] Upload 1.1.7: needs the developer's OK. Not done.
+- [x] Uploaded and promoted to beta 2026-12-11 (the developer: not yet submitted, upload 1.1.7); the served
+  build hashes the same as the local package. The submission uses v1.1.7 (`store/listing.md`).
 
 ## v1.1.6: the starter program becomes Legs / Push / Pull / Cardio (opened 2026-12-11 UTC)
 

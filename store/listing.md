@@ -16,7 +16,7 @@ Portal: hub.evenrealities.com > My projects > Workout Glass > Store listing. Che
 | Accounts and paid features | done | Own account No, own API key No, own backend No, in-app purchases No |
 | Permissions | done | None (`app.json` permissions `[]`) |
 | Privacy and terms | **open** | The portal's policy generator. Its first page needs a contact telephone and address, which it prints in the public policy; name and email come from the developer profile. The developer enters these. |
-| Publish to hub | open | **Do in one sitting, after Privacy and terms** (the page keeps these only until it reloads; checked 2026-12-11): Select build > **v1.1.6** (on beta since 2026-12-11) > Confirm; Optional challenge 'Create with Even Hub: Daily Utility' > Add to submission > Track **Routines** > paste the entry text below > Save selection; then **Submit for review**. |
+| Publish to hub | open | **Do in one sitting, after Privacy and terms** (the page keeps these only until it reloads; checked 2026-12-11): Select build > **v1.1.7** (on beta since 2026-12-11) > Confirm; Optional challenge 'Create with Even Hub: Daily Utility' > Add to submission > Track **Routines** > paste the entry text below > Save selection; then **Submit for review**. |
 
 ### Challenge entry text ('How does your app fit this track?', 687 characters)
 
