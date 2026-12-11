@@ -76,6 +76,11 @@ right one. Every session is kept, the next time an exercise comes up its sets st
 and reps, and the Progress page shows each lift's trend, body weight and left-vs-right balance, week after
 week.
 
+## Release notes, version 1.1.8 (en)
+
+Timed sets such as the bike or a plank show ELAPSED on the glasses, counting up. Write the rest with the sets
+("Plank: 3x45s r30" = 30 s between sets); the example program now gives every exercise its rest.
+
 ## Release notes, version 1.1.7 (en)
 
 Settings has Delete all data: it deletes every workout, your history and settings from the phone and starts

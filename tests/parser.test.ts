@@ -2,7 +2,7 @@
 // tests that used its own programs now use the public starter program.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseProgram, parseWorkout, plannedSets, describe, targetReps, splitSections, joinSections } from '../src/phone/parser.js';
+import { parseProgram, parseWorkout, plannedSets, describe, targetReps, splitSections, joinSections, parseRest } from '../src/phone/parser.js';
 import { DEFAULT_PROGRAM_TEXT } from '../src/phone/default-program.js';
 import { canonicalName } from '../src/phone/exercise-aliases.js';
 
@@ -55,6 +55,41 @@ test('the starter program parses without warnings, opens on a usable week, and c
   assert.ok(all.some(ex => /squat|deadlift|bench/i.test(ex.name) && !ex.seconds), 'a barbell lift');
   assert.ok(all.some(ex => ex.layout === 'each' && !ex.seconds), 'a single-leg lift');
   assert.ok(all.some(ex => ex.seconds), 'a timed hold');
+});
+
+test('1.1.8: a rest written with the sets (r60, r2m, rest 90s, 60s rest) is read and taken out of the target', () => {
+  const cases: Array<[string, number | null, Record<string, unknown>]> = [
+    ['Barbell curl: 3x10 @ 20kg r60', 60, { sets: 3, target: '10', defaultWeight: 20 }],
+    ['Plank: 3x45s r30', 30, { sets: 3, seconds: 45 }],
+    ['Side plank: 2x30s each r30', 30, { sets: 2, seconds: 30, layout: 'each' }],
+    ['Back squat: 4x6 @ 60kg r2m', 120, { sets: 4, target: '6' }],
+    ['Bench press: 4x6 @ 40kg r 1.5 min', 90, { sets: 4, target: '6' }],
+    ['Row: 3x8 @ 40kg rest 90s', 90, { sets: 3, target: '8' }],
+    ['Row: 3x8 @ 40kg rest 2 minutes', 120, { sets: 3, target: '8' }],
+    ['Row: 3x8 @ 40kg 60s rest', 60, { sets: 3, target: '8' }],
+    ['Push-up: 2x15 r0', 0, { sets: 2, target: '15' }],
+    ['Plank 3x30s r45', 45, { sets: 3, seconds: 30 }],
+    ['Curl: 3x10', null, { sets: 3, target: '10' }],
+    ['Curl: R 3x10', null, { layout: 'sides', R: 3 }],
+    ['Curl: 3x10, slow r60', 60, { sets: 3 }],
+  ];
+  for (const [line, rest, fields] of cases) {
+    const ex = exercise(line);
+    assert.equal(ex.rest ?? null, rest, line);
+    for (const [k, v] of Object.entries(fields)) assert.equal(ex[k], v, `${line}: ${k}`);
+  }
+  assert.equal(parseRest('r9999'), 3600, 'capped at an hour');
+  assert.equal(parseRest('RPE8'), null);
+  assert.equal(parseRest('3x10'), null);
+});
+
+test('1.1.8: every starter exercise with more than one set says its rest', () => {
+  const program = parseProgram(DEFAULT_PROGRAM_TEXT);
+  for (const ex of program.workouts.flatMap(w => w.exercises)) {
+    const many = (ex.sets ?? 0) > 1 || ex.layout === 'each' || ex.layout === 'sides';
+    if (many) assert.ok(Number.isInteger(ex.rest) && ex.rest >= 30 && ex.rest <= 180, `${ex.name}: rest ${ex.rest}`);
+    else assert.equal(ex.rest ?? null, null, `${ex.name}: one set, no rest`);
+  }
 });
 
 test('sections round-trip through the Workouts page editor', () => {

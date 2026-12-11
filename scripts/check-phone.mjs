@@ -25,6 +25,7 @@ const weekday = (target) => { const d = new Date(today); d.setDate(d.getDate() -
 const MON = weekday(1), THU = weekday(4), SAT = weekday(6);
 // A Thursday after today: scheduled, with no synthetic history yet, so ticking starts from a clean log.
 const NEXT_THU = (() => { const d = new Date(today); d.setDate(d.getDate() + ((4 - d.getDay() + 7) % 7 || 7)); return iso(d); })();
+const NEXT_SAT = (() => { const d = new Date(today); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return iso(d); })();
 const data = demoData(today);
 export const PAGES = [
   ['week', '#/'],
@@ -158,6 +159,17 @@ async function interactions(page) {
   await page.locator('[data-action="pain"][data-v="2"]').click();
   await page.locator('#bar-type').waitFor();
   await page.locator('[data-timer="both"] .timer-stop').click().catch(() => {});
+  // 1.1.8: the rest written in the workout ("Plank: 3x45s r30") starts after a timed set too (the developer's
+  // plank test: "no rest timer between sets was started").
+  await page.evaluate(h => { location.hash = h; }, `#/day/sat/3?date=${NEXT_SAT}`);
+  await page.locator('[data-action="toggle"][data-i="0"]').click();
+  await page.locator('[data-timer="both"] .timer-time').waitFor();
+  const plank = await state();
+  assert.equal(plank.snapshot.selection.exerciseId, 'plank');
+  const plankRest = plank.snapshot.timers.find(t => t.restUntil)?.restUntil ?? 0;
+  assert.ok(plankRest - Date.now() > 20_000 && plankRest - Date.now() <= 30_000, `a 30 s rest after the plank set (${plankRest - Date.now()} ms)`);
+  await page.locator('[data-timer="both"] .timer-stop').click().catch(() => {});
+  result.checks.push('a rest written in the workout (r30) starts after a timed plank set');
   // Settings: copy backup; a refused restore changes nothing; a valid restore replaces the data.
   await page.evaluate(() => { location.hash = '#/settings'; });
   await page.locator('[data-action="copy-backup"]').click();

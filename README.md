@@ -50,7 +50,8 @@ The glasses follow the exercise you open on the phone, and the phone page follow
   program, kg or lb per exercise, a Bar picker (enter only the plates), left and right side by side for
   single-leg work, add or remove sets, a rest timer per side, timed holds, and pain 0 to 10.
 - **Workouts**: one box per workout, written as plain text (`Goblet squat: 3x10 @ 16kg`, `Side plank: 2x30s
-  each`), scheduled on a weekday or not; copy, use today, delete, add; or edit everything as one text.
+  each`, `Barbell curl: 3x10 @ 20kg r60` for 60 s rest between sets), scheduled on a weekday or not; copy, use
+  today, delete, add; or edit everything as one text.
 - **Progress**: weekly stats, all lifts on one chart (actual or relative, heaviest set or estimated 1-rep max,
   sides, 1M/3M/6M/All), body weight, left vs right balance, full history.
 - **Settings**: default unit, rest timer, pain limit, three styles in light and dark, CSV export, and a full

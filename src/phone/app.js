@@ -249,6 +249,16 @@ function holdRest(ex) {
   return HOLD_REST.find(([re]) => re.test(ex.name))?.[1] ?? 0;
 }
 
+/**
+ * Seconds of rest after a set (1.1.8). A rest written in the workout ("Plank: 3x45s r30") always wins, for timed
+ * sets too; "r0" means none. Without one: a wall sit rests 60 s, a set with reps gets the rest from Settings, and
+ * a timed set gets none (the developer, testing planks: "no rest timer between sets was started").
+ */
+function restSeconds(ex) {
+  if (Number.isInteger(ex.rest)) return ex.rest;
+  return holdRest(ex) || (!ex.seconds && !ex.checklist ? prefs.rest : 0);
+}
+
 function stopTimer(key = "both", preserveChain = false) {
   const timer = timers.get(key);
   if (!preserveChain) { glassChains.delete(key); publishTimers(); }
@@ -265,7 +275,7 @@ function stopAllTimers() {
 
 function startSetRest(ex, log, set, anchor = Date.now()) {
   const remaining = log.sets.some((s) => !s.done && s.side === set.side);
-  const seconds = holdRest(ex) || (!ex.seconds && !ex.checklist ? prefs.rest : 0);
+  const seconds = restSeconds(ex);
   if (remaining && seconds > 0 && anchor + seconds * 1000 > Date.now()) {
     const label = `Rest${set.side ? " · " + sideName[set.side] : ""}`;
     const end = anchor + seconds * 1000;
@@ -304,7 +314,7 @@ function startHold(ctx, i, onTicked = () => {}) {
   if (glass.ensureStarted()) publishTimers();
   const label = `${ex.name}${set.side ? " · " + sideName[set.side] : ""}`;
   const seconds = set.seconds || ex.seconds || 30, start = Date.now(), end = start + seconds * 1000;
-  const rest = log.sets.some(s => s !== set && !s.done && s.side === set.side) ? holdRest(ex) : 0;
+  const rest = log.sets.some(s => s !== set && !s.done && s.side === set.side) ? restSeconds(ex) : 0;
   startTimer(seconds, label, (deadline) => {
     set.done = true;
     persist(session, ex, log);
@@ -1039,6 +1049,7 @@ Foam roll quads: 2 min</pre>
         <li>One exercise per line. <code>3x10</code> = 3 sets of 10. <code>L 4x8, R 2x8</code> = different set counts per leg.</li>
         <li><code>each</code> = that many sets on each side. <code>45s</code> or <code>2 min</code> = a timed hold with a timer.</li>
         <li><code>@ 40kg</code> sets a starting weight. After your first session the app uses what you actually did.</li>
+        <li><code>r60</code> after the sets = 60 seconds' rest between sets (also <code>r2m</code>, <code>rest 90s</code>). It replaces the rest timer from Settings for that exercise, and gives timed sets like planks a rest too. <code>r0</code> = no rest.</li>
         <li>Text after a comma, like <code>3s lowering</code>, becomes a coaching note.</li>
         <li><code>Stretches as Monday</code> copies the matching exercises from the workout scheduled on Monday.</li>
         <li>Plans pasted into a day's page use the same format, and a title line at the top becomes the workout's name.</li>

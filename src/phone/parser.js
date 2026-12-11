@@ -59,9 +59,33 @@ function splitNameAndNote(text) {
   return { name: text.slice(0, comma).trim(), note: capitalise(tail) };
 }
 
+/**
+ * Rest between sets, written with the sets (1.1.8): "r60", "r90s", "r2m", "r 1.5 min", "rest 60s", "rest 2 min" or
+ * "60s rest". A number alone is seconds. "R 3x10" (right side) is not a rest: the number must not be followed by x.
+ */
+const REST = /(?:^|\s)(?:r|rest)\s*(\d+(?:\.\d+)?)\s*(s|secs?|seconds?|m|mins?|minutes?)?(?![\dx×.])(?=\s|$|[,;])|(?:^|\s)(\d+(?:\.\d+)?)\s*(s|secs?|m|mins?)\s+rest\b/i;
+export const MAX_REST_SECONDS = 3600;
+
+/** Seconds of rest written in a prescription, or null when it has none. */
+export function parseRest(text) {
+  const m = String(text ?? "").match(REST);
+  if (!m) return null;
+  const value = parseFloat(m[1] ?? m[3]);
+  const unit = (m[2] ?? m[4] ?? "s").toLowerCase();
+  const seconds = Math.round(unit.startsWith("m") ? value * 60 : value);
+  return Number.isFinite(seconds) ? Math.min(MAX_REST_SECONDS, Math.max(0, seconds)) : null;
+}
+
 function parsePrescription(rx) {
   const out = {};
   let text = rx.trim();
+
+  // The rest comes out first, so "3x10 r60" leaves "3x10" for the sets below.
+  const rest = text.match(REST);
+  if (rest) {
+    out.rest = parseRest(rest[0]);
+    text = text.replace(rest[0], " ").replace(/\s{2,}/g, " ").trim();
+  }
 
   const weight = text.match(/@\s*(\d+(?:\.\d+)?)\s*(kg|kgs|lb|lbs)?/i);
   if (weight) {

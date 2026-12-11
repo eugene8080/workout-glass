@@ -21,6 +21,24 @@ works for all exercises which involve time elapsed". He chose ELAPSED counting u
   clock times and are kept); `npm run test:phone` PASS.
 - [ ] Not uploaded. The portal's 05-hold screenshot still shows `L HOLD`; replace it when 1.1.8 is submitted.
 
+### Rest written in the workout (also 1.1.8, 2026-12-11)
+
+The developer, testing the plank: "no rest timer between sets was started ... for anything with multiples ...
+explicitly write the rest into all the workouts ... figure out how to write 30 second rest in short form".
+
+- [x] `src/phone/parser.js` `parseRest`: `r60`, `r90s`, `r2m`, `r 1.5 min`, `rest 90s`, `rest 2 minutes`, `60s rest`
+  (seconds when no unit; capped at an hour; `R 3x10` stays a right-side prescription). It is taken out of the
+  target, so `3x10 r60` is still 3 sets of 10.
+- [x] `src/phone/app.js` `restSeconds`: a written rest wins for every set kind, timed sets included (`r0` = none);
+  without one, the old rule (wall sit 60 s; sets with reps use Settings; timed sets none). Workouts help text lists it.
+- [x] Starter program rests: 120 s back squat, bench press, Romanian deadlift; 90 s leg press, overhead press,
+  incline dumbbell press, bent-over row, pull-up; 60 s Bulgarian split squat, leg curl, leg extension, triceps
+  pushdown, push-up, lat pulldown, barbell curl; 45 s calf raise, lateral raise, face pull; 30 s plank and side
+  plank. One-set cardio has none.
+- [x] Checks: `npm test` 72 (new: 13 written forms; every multi-set starter exercise has a rest of 30-180 s);
+  `npm run test:phone` PASS with a new step (ticking plank set 1 on Saturday starts a 30 s rest);
+  `npm run test:simulator` PASS (store set unchanged).
+
 ## v1.1.7: Delete all data in Settings (opened 2026-12-11 UTC)
 
 The developer, 2026-12-11: "can we add an option to reset the app and delete all data. and make sure there's an
