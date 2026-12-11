@@ -1,7 +1,33 @@
 # Workout Glass: Even Hub store listing
 
-Updated: 2026-12-10 (UTC), version 1.1.4. Copy each block into the Dev Portal field it names. All screenshots
+Updated: 2026-12-11 (UTC), version 1.1.5. Copy each block into the Dev Portal field it names. All screenshots
 and examples use invented data.
+
+## Submission sheet (portal state 2026-12-11 17:30 UTC)
+
+Portal: hub.evenrealities.com > My projects > Workout Glass > Store listing. Checklist and what is in each field:
+
+| Portal item | State | Content |
+| --- | --- | --- |
+| Basic info | done | Name `Workout Glass`; tagline below (set with `evenhub update`, 2026-12-11) |
+| App icon | done | `store/icon/icon-24.png` (set with `evenhub update --icon`, 2026-12-10) |
+| Cover and screenshots | done | The 7 files in `store/screenshots/`, uploaded in this order: 03-rest (cover), 01-pick, 02-set, 04-next-exercise, 05-hold, 06-all-done, 07-gym-done; environment Interior > Home (the portal has no gym photo) |
+| App description | done | `store/description.txt` (1,971 characters as the portal counts); Category **Health**; tags gym, workout, strength, fitness, timer |
+| Accounts and paid features | done | Own account No, own API key No, own backend No, in-app purchases No |
+| Permissions | done | None (`app.json` permissions `[]`) |
+| Privacy and terms | **open** | The portal's policy generator. Its first page needs a contact telephone and address, which it prints in the public policy; name and email come from the developer profile. The developer enters these. |
+| Publish to hub | open | Select build (1.1.5 once uploaded), Submit for review, Add to submission, track **Routines**, entry text below |
+
+### Challenge entry text ('How does your app fit this track?', 687 characters)
+
+The portal's hint: 'Describe the everyday task it helps with and what's new in this release.'
+
+> Workout Glass runs a planned strength session on G2 one set at a time, phone locked in a pocket. The glasses show the exercise, set and target, every set of the exercise (done, current, to come), the rest timer and the next exercise. One long press logs the set and starts the rest; a single tap logs nothing, so a bump cannot tick a set, and the bottom line always says what a hold will do. Timed holds count down and log themselves. Workouts are written once and scheduled by weekday, sets start from last time's weights, and Progress shows each lift's trend. No account, no network: data stays on the phone. New: the first public release, ported from the developer's own training app.
+
+Contest rules that bear on this entry (hub.evenrealities.com/challenge, as read 2026-12-10): the nominated version
+must be reviewed AND published before 2026-12-20 16:00 UTC, with no grace period; one cash award per creator
+across all tracks; usage is scored on installs 7-20 Dec and on users active in both weeks (a week-one base of fewer
+than 10 users makes retention N/A, which is not scored as zero).
 
 ## Name
 
@@ -32,7 +58,7 @@ with CRLF), for `--description-file`. Summary of what it says:
 - Private: no account, no server, no network access; stored on the phone; uninstalling deletes the data.
 - Not medical advice.
 
-## Routines track entry
+## Routines track entry (long draft; the portal field takes the shorter text in the submission sheet)
 
 **The task.** Getting through a planned strength session: which exercise and set comes next, what load and
 reps to aim for, how long to rest, and recording what was done, left and right, without unlocking a phone
@@ -49,6 +75,11 @@ saved at once.
 right one. Every session is kept, the next time an exercise comes up its sets start from last time's weight
 and reps, and the Progress page shows each lift's trend, body weight and left-vs-right balance, week after
 week.
+
+## Release notes, version 1.1.5 (en)
+
+Every exercise in the example program has a photo: back squat, bench press, bent-over row, plank, overhead press,
+side plank, goblet squat, push-up, dumbbell row and more. Wall sit, which has no photo, is now a glute bridge.
 
 ## Release notes, version 1.1.4 (en)
 
