@@ -22,7 +22,7 @@ const pad = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = new Date();
 const weekday = (target) => { const d = new Date(today); d.setDate(d.getDate() - ((d.getDay() - target + 7) % 7)); return iso(d); };
-const MON = weekday(1), THU = weekday(4);
+const MON = weekday(1), THU = weekday(4), SAT = weekday(6);
 // A Thursday after today: scheduled, with no synthetic history yet, so ticking starts from a clean log.
 const NEXT_THU = (() => { const d = new Date(today); d.setDate(d.getDate() + ((4 - d.getDay() + 7) % 7 || 7)); return iso(d); })();
 const data = demoData(today);
@@ -30,8 +30,8 @@ export const PAGES = [
   ['week', '#/'],
   ['day', `#/day/thu?date=${THU}`],
   ['exercise-barbell', `#/day/mon/0?date=${MON}`],
-  ['exercise-single-leg', `#/day/thu/2?date=${THU}`],
-  ['exercise-hold', `#/day/thu/5?date=${THU}`],
+  ['exercise-single-leg', `#/day/mon/2?date=${MON}`],
+  ['exercise-hold', `#/day/sat/4?date=${SAT}`],
   ['workouts', '#/program'],
   ['progress', '#/progress'],
   ['settings', '#/settings'],

@@ -43,6 +43,21 @@ test('common lift names pick the right photo', () => {
     ['Single-leg calf raise', 'standing-dumbbell-calf-raise'],
     ['Romanian deadlift', 'romanian-deadlift'],
     ['Bike', 'bicycling-stationary'],
+    ['Incline dumbbell press', 'incline-dumbbell-press'],
+    ['Lateral raise', 'side-lateral-raise'],
+    ['Triceps pushdown', 'triceps-pushdown'],
+    ['Pull-up', 'pullups'],
+    ['Chin-ups', 'pullups'],
+    ['Lat pulldown', 'wide-grip-lat-pulldown'],
+    ['Face pull', 'face-pull'],
+    ['Barbell curl', 'barbell-curl'],
+    ['Hammer curl', 'barbell-curl'],
+    ['Leg curl', 'lying-leg-curls'],
+    ['Nordic curl', 'natural-glute-ham-raise'],
+    ['Rowing machine', 'rowing-stationary'],
+    ['Treadmill run', 'jogging-treadmill'],
+    ['Leg extension', 'leg-extensions'],
+    ['Calf raise', 'standing-dumbbell-calf-raise'],
   ];
   for (const [name, slug] of cases) assert.equal(defaultPhoto(name)?.start, `img/exercises/${slug}-0.jpg`, name);
   // No close photo: these keep their drawing.

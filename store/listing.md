@@ -76,6 +76,11 @@ right one. Every session is kept, the next time an exercise comes up its sets st
 and reps, and the Progress page shows each lift's trend, body weight and left-vs-right balance, week after
 week.
 
+## Release notes, version 1.1.6 (en)
+
+The example program is now a standard four-day split: Legs, Push, Pull and Cardio, and every exercise in it has a
+photo.
+
 ## Release notes, version 1.1.5 (en)
 
 Every exercise in the example program has a photo: back squat, bench press, bent-over row, plank, overhead press,

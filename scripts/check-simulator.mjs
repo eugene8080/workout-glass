@@ -35,7 +35,7 @@ WORKOUT - Quick full body
 - Side plank: 1x5s each
 - Bulgarian split squat: 1x8 each @ 10kg
 
-${data.programText.split('\n\n').slice(1).join('\n\n').replace(/^(MONDAY|THURSDAY) - /gm, 'WORKOUT - ')}`;
+${data.programText.split('\n\n').slice(1).join('\n\n').replace(/^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY) - /gm, 'WORKOUT - ')}`;
 // The developer's example: last time's back squat was 60, 65, 70 and 80 kg for 5, so today's sets are prefilled
 // with those weights (a standard 20 kg bar, plates entered in total, as the phone logs them).
 const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
@@ -123,9 +123,9 @@ try {
   await writeFile(`${local}sim-flash-pick.png`, await pressOnlyFlashes('rest-day picker'));
   assert.match((await s()).panels[TOP_RIGHT_PANEL], /^WORKOUT GLASS\nRest day/, 'still on the picker after a single press');
   await input('down');
-  await until('second workout', panelsMatch(3, /2 of 4/));
+  await until('second workout', panelsMatch(3, /2 of 5/));
   await input('up');
-  await until('first workout again', panelsMatch(3, /1 of 4/));
+  await until('first workout again', panelsMatch(3, /1 of 5/));
   await holdTo('first set of the picked workout', async () => (await s()).selection?.exerciseId === 'back-squat');
   await hintIs('[hold] done');
   await shot('set');

@@ -49,8 +49,8 @@ test('everyday wording, weights, notes, timed blocks and checklists', () => {
 test('the starter program parses without warnings, opens on a usable week, and covers barbell, single-leg and holds', () => {
   const program = parseProgram(DEFAULT_PROGRAM_TEXT);
   assert.deepEqual(program.warnings, []);
-  assert.ok(program.workouts.length >= 2 && program.workouts.length <= 3, 'two or three routines');
-  assert.ok(program.days.filter(d => d.exercises.length).length >= 2, 'at least two scheduled days');
+  assert.deepEqual(program.workouts.map(w => w.name), ['Legs', 'Push', 'Pull', 'Cardio'], 'the four standard workouts');
+  assert.equal(program.days.filter(d => d.exercises.length).length, 4, 'four scheduled days');
   const all = program.workouts.flatMap(w => w.exercises);
   assert.ok(all.some(ex => /squat|deadlift|bench/i.test(ex.name) && !ex.seconds), 'a barbell lift');
   assert.ok(all.some(ex => ex.layout === 'each' && !ex.seconds), 'a single-leg lift');
