@@ -22,8 +22,10 @@ works for all exercises which involve time elapsed". He chose ELAPSED counting u
 - [x] 1.1.8 (with the rest below) uploaded and promoted to beta 2026-12-11 (the developer: "Upload 1.1.8"); the
   served build hashes the same as the local package (3,081,080 bytes, SHA-256 5bf69041...82da92). The submission
   uses v1.1.8.
-- [ ] The portal's 5th screenshot still shows `L HOLD`: the portal had signed out of the dedicated Chrome, so the
-  developer replaces it with `store/screenshots/05-hold.png` (sent to him) when he submits.
+- [x] Portal screenshots 05-07 re-uploaded 2026-12-11 (05 now `L ELAPSED`), order unchanged.
+- [x] SUBMITTED 2026-12-11 19:29 UTC: v1.1.8 for review, Daily Utility challenge, track Routines (entry text in
+  `store/listing.md`; 'count down' corrected to 'count up' for 1.1.8). Portal: In review, Entry received. Open,
+  waits on Even then the developer: Publish after approval, before 2026-12-20 16:00 UTC.
 
 ### Rest written in the workout (also 1.1.8, 2026-12-11)
 
