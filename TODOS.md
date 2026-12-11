@@ -26,7 +26,11 @@ cardio day. so 4 standard workouts".
   simulator's new captures differ from the committed set only in clock times and, on 01-pick, '1 of 5' for
   '1 of 4'; the committed set (also on the portal) is kept. Package `.local/workout-glass-1.1.6.ehpk` 3,079,776
   bytes, SHA-256 4e3845d16724e3783c69ab4fb98a52dd06a7deadb5af36622e72b3cd79acf18a.
-- [ ] Upload 1.1.6 and select it in the portal in place of 1.1.5: needs the developer's OK. Not done.
+- [x] Uploaded and promoted to beta 2026-12-11 (the developer chose 'Upload 1.1.6 and select it'); the served
+  build hashes the same as the local package.
+- [ ] Submission: the developer does Privacy and terms, then in one sitting selects v1.1.6, adds the Routines
+  entry and presses Submit for review (`store/listing.md`, 'Submission sheet'): the portal keeps the build
+  choice and the challenge entry only on the open page (checked 2026-12-11: a reload clears both).
 
 ## v1.1.5: a photo for every starter exercise (opened 2026-12-11 UTC)
 
@@ -51,8 +55,7 @@ whose program is mostly lower-body work; six of the 14 starter exercises had no 
   6d06aaa2b80c0d9f4e6db82f39618ce644b5df27afe994c81f535b63d848fbf0.
 - [x] Uploaded and promoted to beta 2026-12-11 (the developer chose 'Upload 1.1.5 only'): `evenhub ls` shows
   1.1.5 on beta, 2,656,757 bytes; `evenhub download 1.1.5` hashes the same as the local package.
-- [ ] Submission: see `store/listing.md`, 'Submission sheet'. Waits on the developer: Privacy and terms (the
-  developer's contact telephone and address), then Submit for review. 1.1.5 is selected and the Routines entry is saved.
+- [x] Submission superseded by 1.1.6 (above).
 
 ## v1.1.4: fold old done sets in the set list (opened 2026-12-10 UTC)
 
