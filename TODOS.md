@@ -19,7 +19,11 @@ works for all exercises which involve time elapsed". He chose ELAPSED counting u
   old snapshots show TIME, the contract keeps/refuses `holdFrom`; the width sweep covers ELAPSED and TIME);
   `npm run test:simulator` PASS (`store/screenshots/05-hold.png` now `L ELAPSED`; the other six differ only in
   clock times and are kept); `npm run test:phone` PASS.
-- [ ] Not uploaded. The portal's 05-hold screenshot still shows `L HOLD`; replace it when 1.1.8 is submitted.
+- [x] 1.1.8 (with the rest below) uploaded and promoted to beta 2026-12-11 (the developer: "Upload 1.1.8"); the
+  served build hashes the same as the local package (3,081,080 bytes, SHA-256 5bf69041...82da92). The submission
+  uses v1.1.8.
+- [ ] The portal's 5th screenshot still shows `L HOLD`: the portal had signed out of the dedicated Chrome, so the
+  developer replaces it with `store/screenshots/05-hold.png` (sent to him) when he submits.
 
 ### Rest written in the workout (also 1.1.8, 2026-12-11)
 
