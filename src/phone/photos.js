@@ -3,10 +3,18 @@
 // domain under the Unlicense; resized to 480 px. Exercises with no close match keep their drawn picture. A photo you add on an exercise's page wins.
 
 // Nothing in the photo set shows these well enough.
-const SKIP = /single.?leg squat|pistol|spanish|wall.?sit|\btke\b|terminal knee|warm-?up|drop squat|pogo|shuffle|balance|clamshell|step-?over/i;
+const SKIP = /single.?leg squat|pistol|spanish|wall.?sit|\btke\b|terminal knee|warm-?up|drop squat|pogo|shuffle|balance|clamshell|step-?over|copenhagen/i;
 
 // First match wins, so the more specific patterns come first.
 const RULES = [
+  // Upper body and trunk: the starter program's bench, rows, press, push-up and planks (tests/photos.test.ts).
+  [/bench press/i, "barbell-bench-press-medium-grip"],
+  [/overhead press|military press|shoulder press|\bohp\b/i, "standing-military-press"],
+  [/push.?ups?\b|press.?ups?\b/i, "pushups"],
+  [/(dumbbell|\bdb\b|one.?arm|single.?arm|kettlebell|\bkb\b).*\brow\b/i, "one-arm-dumbbell-row"],
+  [/bent.?over.*\brow\b|barbell row|pendlay/i, "bent-over-barbell-row"],
+  [/side.?plank|side.?bridge/i, "side-bridge"],
+  [/plank/i, "plank"],
   [/(single.?leg|\bsl\b).*(rdl|romanian|deadlift)/i, "kettlebell-one-legged-deadlift"],
   [/\brdl\b|romanian|stiff.?leg/i, "romanian-deadlift"],
   [/deadlift/i, "barbell-deadlift"],
@@ -38,6 +46,8 @@ const RULES = [
   [/knee.to.wall|ankle mobility|calf stretch/i, "calf-stretch-hands-against-wall"],
   [/bike|cycl/i, "bicycling-stationary"],
   [/walk.?run|jog|\brun\b|running|incline walk/i, "jogging-treadmill"],
+  [/goblet/i, "goblet-squat"],
+  [/back squat|barbell squat|front squat|high.?bar|low.?bar/i, "barbell-squat"],
   [/squat/i, "bodyweight-squat"],
 ];
 

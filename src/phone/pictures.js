@@ -135,7 +135,7 @@ const RULES = [
   [/step.?down/, "stepDown"],
   [/spanish|wall sit|squat hold/, "spanishSquat"],
   [/rdl|deadlift|hinge/, "rdl"],
-  [/bike|cycle|swim|walk|row|run|cardio/, "bike"],
+  [/bike|cycle|swim|walk|rowing|rower|\berg\b|run|cardio/, "bike"],
   [/balance/, "balance"],
   [/step.?over|step.?up|hurdle/, "stepOver"],
 ];

@@ -28,7 +28,7 @@ function fullBodyB(week) {
     'bulgarian-split-squat': { name: 'Bulgarian split squat', unit: 'kg', sets: sided(10 + week, 8, 3).map((s, i) => (s.side === 'R' && i === 5 ? { ...s, reps: 7 } : s)) },
     'single-leg-calf-raise': { name: 'Single-leg calf raise', unit: 'kg', sets: sided(null, 12, 2) },
     'side-plank': { name: 'Side plank', unit: 'kg', sets: [hold('L', 30), hold('R', 30), hold('L', 30), hold('R', 25)] },
-    'wall-sit': { name: 'Wall sit', unit: 'kg', sets: [hold(null, 45), hold(null, 45), hold(null, 40)] },
+    'glute-bridge': { name: 'Glute bridge', unit: 'kg', sets: [set(null, null, 12), set(null, null, 12), set(null, null, 12)] },
   };
 }
 
