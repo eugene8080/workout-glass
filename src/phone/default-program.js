@@ -16,7 +16,7 @@ THURSDAY - Full body B
 - Bulgarian split squat: 3x8 @ 10kg
 - Single-leg calf raise: 2x12
 - Side plank: 2x30s each
-- Wall sit: 3x45s
+- Glute bridge: 3x12
 
 WORKOUT - Short session
 - Goblet squat: 3x10 @ 16kg

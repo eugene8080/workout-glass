@@ -1,0 +1,55 @@
+// Default exercise photos (src/phone/photos.js). Every exercise in the starter program must match a bundled
+// free-exercise-db photo pair, so a first run never shows a line drawing; and the rows must not fall back to the
+// bike drawing (src/phone/pictures.js).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { parseProgram } from '../src/phone/parser.js';
+import { DEFAULT_PROGRAM_TEXT } from '../src/phone/default-program.js';
+import { defaultPhoto } from '../src/phone/photos.js';
+import { poseFor } from '../src/phone/pictures.js';
+
+// Photo paths are relative to public/ (Vite serves public/ at the app root).
+const publicFile = (rel: string) => fileURLToPath(new URL(`../public/${rel}`, import.meta.url));
+
+test('every starter exercise has a bundled photo pair', () => {
+  const names = [...new Set(parseProgram(DEFAULT_PROGRAM_TEXT).workouts.flatMap(w => w.exercises.map(ex => ex.name)))];
+  assert.ok(names.length >= 10, `starter program lists ${names.length} exercises`);
+  for (const name of names) {
+    const photo = defaultPhoto(name);
+    assert.ok(photo, `${name}: no photo rule matches`);
+    for (const rel of [photo.start, photo.end]) assert.ok(existsSync(publicFile(rel)), `${name}: ${rel} is missing`);
+  }
+});
+
+test('common lift names pick the right photo', () => {
+  const cases: Array<[string, string]> = [
+    ['Back squat', 'barbell-squat'],
+    ['Goblet squat', 'goblet-squat'],
+    ['Bodyweight squat', 'bodyweight-squat'],
+    ['Bulgarian split squat', 'split-squat-with-dumbbells'],
+    ['Bench press', 'barbell-bench-press-medium-grip'],
+    ['Overhead press', 'standing-military-press'],
+    ['OHP', 'standing-military-press'],
+    ['Push-up', 'pushups'],
+    ['Press-ups', 'pushups'],
+    ['Bent-over row', 'bent-over-barbell-row'],
+    ['Dumbbell row', 'one-arm-dumbbell-row'],
+    ['Single arm row', 'one-arm-dumbbell-row'],
+    ['Plank', 'plank'],
+    ['Side plank', 'side-bridge'],
+    ['Glute bridge', 'butt-lift-bridge'],
+    ['Single-leg calf raise', 'standing-dumbbell-calf-raise'],
+    ['Romanian deadlift', 'romanian-deadlift'],
+    ['Bike', 'bicycling-stationary'],
+  ];
+  for (const [name, slug] of cases) assert.equal(defaultPhoto(name)?.start, `img/exercises/${slug}-0.jpg`, name);
+  // No close photo: these keep their drawing.
+  for (const name of ['Wall sit', 'Copenhagen side plank', 'Push press']) assert.equal(defaultPhoto(name), null, name);
+});
+
+test('weight-room rows are not drawn as a bike; the rowing machine still is', () => {
+  for (const name of ['Bent-over row', 'Dumbbell row', 'Seated cable row']) assert.notEqual(poseFor(name), 'bike', name);
+  assert.equal(poseFor('Rowing machine'), 'bike');
+});

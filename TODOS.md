@@ -1,6 +1,29 @@
 # TODOS
 
-Updated: 2026-12-10 (UTC).
+Updated: 2026-12-11 (UTC).
+
+## v1.1.5: a photo for every starter exercise (opened 2026-12-11 UTC)
+
+From the developer's phone test of 1.1.4 (2026-12-11, screenshot of Full body A): bench press, bent-over row and
+plank showed line drawings, the row a bike. "make sure that our default workouts actually have matching names with
+our image repo that we're using so that we're not seeing stick figures". The 32 photos came from the private app,
+whose program is mostly lower-body work; six of the 14 starter exercises had no photo rule and Wall sit was skipped.
+
+### Done (2026-12-11)
+
+- [x] Nine free-exercise-db photo pairs added to `public/img/exercises/` (480 px, as before): barbell squat, bench
+  press (medium grip), bent-over barbell row, one-arm dumbbell row, plank, side bridge, standing military press,
+  goblet squat, push-ups. Rules in `src/phone/photos.js` (bench press, overhead/military/shoulder press, OHP,
+  push-up/press-up, dumbbell/one-arm/kettlebell row, bent-over/barbell/Pendlay row, side plank, plank, goblet
+  squat, back/front/barbell squat). Copenhagen side plank stays a drawing.
+- [x] Starter program: Wall sit (no photo in free-exercise-db) replaced by Glute bridge 3x12 (photo
+  butt-lift-bridge). Full body B keeps a timed hold (side plank). `scripts/demo-data.mjs` follows.
+- [x] Drawings: a weight-room row no longer draws as a bike (`src/phone/pictures.js`; rowing machine still does).
+- [x] Checks: `npm test` 65 (new `tests/photos.test.ts`: every starter exercise has a photo pair on disk, 18 name
+  cases, rows not drawn as a bike); `npm run build`; `npm run test:phone` PASS, `store/phone/` redrawn;
+  package `.local/workout-glass-1.1.5.ehpk` 2,656,757 bytes, SHA-256
+  6d06aaa2b80c0d9f4e6db82f39618ce644b5df27afe994c81f535b63d848fbf0.
+- [ ] Upload 1.1.5 to beta: needs the developer's OK. Not done.
 
 ## v1.1.4: fold old done sets in the set list (opened 2026-12-10 UTC)
 
