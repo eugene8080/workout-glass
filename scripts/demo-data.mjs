@@ -1,5 +1,6 @@
 // Synthetic workout history for the checks, the look comparison and the store screenshots. Every name and
-// number is invented. Sessions use the starter program (Full body A on Mondays, Full body B on Thursdays)
+// number is invented. Sessions use the starter program (Legs on Mondays, Push on Tuesdays, Pull on Thursdays,
+// Cardio on Saturdays)
 // for the six weeks before `today`, in the document shape both the original app and the port read.
 import { DEFAULT_PROGRAM_TEXT } from '../src/phone/default-program.js';
 
@@ -11,24 +12,48 @@ const bar = { type: 'standard', weight: 20, perSide: false };
 const barSets = (total, reps, n) => Array.from({ length: n }, () => set(null, total, reps, true, { plates: total - 20 }));
 const sided = (weight, reps, n) => Array.from({ length: n * 2 }, (_, i) => set(i % 2 ? 'R' : 'L', weight, reps));
 
-function fullBodyA(week) {
+const plain = (weight, reps, n) => Array.from({ length: n }, () => set(null, weight, reps));
+
+function legs(week) {
   return {
-    'back-squat': { name: 'Back squat', unit: 'kg', bar, sets: barSets(60 + week * 2.5, 5, 3) },
-    'bench-press': { name: 'Bench press', unit: 'kg', bar, sets: barSets(40 + week * 2.5, 8, 3) },
-    'bent-over-row': { name: 'Bent-over row', unit: 'kg', bar, sets: barSets(40 + week * 2.5, 8, 3) },
-    plank: { name: 'Plank', unit: 'kg', sets: [hold(null, 30), hold(null, 30), hold(null, 35)] },
-    bike: { name: 'Bike', unit: 'kg', sets: [hold(null, 600)] },
+    'back-squat': { name: 'Back squat', unit: 'kg', bar, sets: barSets(60 + week * 2.5, 6, 4) },
+    'leg-press': { name: 'Leg press', unit: 'kg', sets: plain(100 + week * 5, 10, 3) },
+    'bulgarian-split-squat': { name: 'Bulgarian split squat', unit: 'kg', sets: sided(10 + week, 8, 3).map((s, i) => (s.side === 'R' && i === 5 ? { ...s, reps: 7 } : s)) },
+    'leg-curl': { name: 'Leg curl', unit: 'kg', sets: plain(30 + week * 2.5, 12, 3) },
+    'leg-extension': { name: 'Leg extension', unit: 'kg', sets: plain(30 + week * 2.5, 12, 3) },
+    'calf-raise': { name: 'Calf raise', unit: 'kg', sets: plain(40 + week * 2.5, 12, 4) },
   };
 }
 
-function fullBodyB(week) {
+function push(week) {
+  return {
+    'bench-press': { name: 'Bench press', unit: 'kg', bar, sets: barSets(40 + week * 2.5, 6, 4) },
+    'overhead-press': { name: 'Overhead press', unit: 'kg', bar, sets: barSets(25 + week, 8, 3) },
+    'incline-dumbbell-press': { name: 'Incline dumbbell press', unit: 'kg', sets: plain(14 + 2 * Math.floor(week / 2), 10, 3) },
+    'lateral-raise': { name: 'Lateral raise', unit: 'kg', sets: plain(6 + Math.floor(week / 3), 15, 3) },
+    'triceps-pushdown': { name: 'Triceps pushdown', unit: 'kg', sets: plain(20 + week * 2.5, 12, 3) },
+    'push-up': { name: 'Push-up', unit: 'kg', sets: plain(null, 15, 2) },
+  };
+}
+
+function pull(week) {
   return {
     'romanian-deadlift': { name: 'Romanian deadlift', unit: 'kg', bar, sets: barSets(50 + week * 2.5, 8, 3), pain: week === 2 ? 2 : undefined },
-    'overhead-press': { name: 'Overhead press', unit: 'kg', bar, sets: barSets(25 + week, 8, 3) },
-    'bulgarian-split-squat': { name: 'Bulgarian split squat', unit: 'kg', sets: sided(10 + week, 8, 3).map((s, i) => (s.side === 'R' && i === 5 ? { ...s, reps: 7 } : s)) },
-    'single-leg-calf-raise': { name: 'Single-leg calf raise', unit: 'kg', sets: sided(null, 12, 2) },
+    'bent-over-row': { name: 'Bent-over row', unit: 'kg', bar, sets: barSets(40 + week * 2.5, 8, 3) },
+    'pull-up': { name: 'Pull-up', unit: 'kg', sets: plain(null, 6 + Math.floor(week / 2), 3) },
+    'lat-pulldown': { name: 'Lat pulldown', unit: 'kg', sets: plain(40 + week * 2.5, 10, 3) },
+    'face-pull': { name: 'Face pull', unit: 'kg', sets: plain(15 + week, 15, 3) },
+    'barbell-curl': { name: 'Barbell curl', unit: 'kg', sets: plain(20 + week, 10, 3) },
+  };
+}
+
+function cardio(week) {
+  return {
+    bike: { name: 'Bike', unit: 'kg', sets: [hold(null, 1200)] },
+    'rowing-machine': { name: 'Rowing machine', unit: 'kg', sets: [hold(null, 600)] },
+    'treadmill-run': { name: 'Treadmill run', unit: 'kg', sets: [hold(null, 900)] },
+    plank: { name: 'Plank', unit: 'kg', sets: [hold(null, 45), hold(null, 45), hold(null, 40 + week)] },
     'side-plank': { name: 'Side plank', unit: 'kg', sets: [hold('L', 30), hold('R', 30), hold('L', 30), hold('R', 25)] },
-    'glute-bridge': { name: 'Glute bridge', unit: 'kg', sets: [set(null, null, 12), set(null, null, 12), set(null, null, 12)] },
   };
 }
 
@@ -37,7 +62,7 @@ export function demoData(today = new Date()) {
   const sessions = {};
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   for (let week = 0; week < 6; week++) {
-    for (const [weekday, dayId, build] of [[1, 'mon', fullBodyA], [4, 'thu', fullBodyB]]) {
+    for (const [weekday, dayId, build] of [[1, 'mon', legs], [2, 'tue', push], [4, 'thu', pull], [6, 'sat', cardio]]) {
       const d = new Date(start);
       d.setDate(d.getDate() - ((d.getDay() - weekday + 7) % 7) - (5 - week) * 7);
       if (iso(d) >= iso(start)) continue;

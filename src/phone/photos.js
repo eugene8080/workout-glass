@@ -7,10 +7,17 @@ const SKIP = /single.?leg squat|pistol|spanish|wall.?sit|\btke\b|terminal knee|w
 
 // First match wins, so the more specific patterns come first.
 const RULES = [
-  // Upper body and trunk: the starter program's bench, rows, press, push-up and planks (tests/photos.test.ts).
+  // Upper body, trunk and cardio machines: the starter program's push, pull and cardio days (tests/photos.test.ts).
+  [/incline.*(press|bench)/i, "incline-dumbbell-press"],
   [/bench press/i, "barbell-bench-press-medium-grip"],
   [/overhead press|military press|shoulder press|\bohp\b/i, "standing-military-press"],
   [/push.?ups?\b|press.?ups?\b/i, "pushups"],
+  [/lateral raise|side raise/i, "side-lateral-raise"],
+  [/push.?downs?\b/i, "triceps-pushdown"],
+  [/pull.?ups?\b|chin.?ups?\b/i, "pullups"],
+  [/pull.?downs?\b/i, "wide-grip-lat-pulldown"],
+  [/face.?pulls?\b/i, "face-pull"],
+  [/rowing|rower|\berg\b/i, "rowing-stationary"],
   [/(dumbbell|\bdb\b|one.?arm|single.?arm|kettlebell|\bkb\b).*\brow\b/i, "one-arm-dumbbell-row"],
   [/bent.?over.*\brow\b|barbell row|pendlay/i, "bent-over-barbell-row"],
   [/side.?plank|side.?bridge/i, "side-bridge"],
@@ -21,6 +28,8 @@ const RULES = [
   [/leg press/i, "leg-press"],
   [/nordic|glute.?ham/i, "natural-glute-ham-raise"],
   [/leg curl|hamstring curl/i, "lying-leg-curls"],
+  // Any other curl is an arm curl (Nordic and leg curls are matched above).
+  [/\bcurls?\b/i, "barbell-curl"],
   [/(single.?leg|\bsl\b).*extension/i, "single-leg-leg-extension"],
   [/leg extension|knee extension/i, "leg-extensions"],
   [/hip thrust/i, "barbell-hip-thrust"],

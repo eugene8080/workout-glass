@@ -2,6 +2,32 @@
 
 Updated: 2026-12-11 (UTC).
 
+## v1.1.6: the starter program becomes Legs / Push / Pull / Cardio (opened 2026-12-11 UTC)
+
+The developer, 2026-12-11: "better if you change the exercises to standard bodybuilding workout: legs push pull
+cardio day. so 4 standard workouts".
+
+### Done (2026-12-11)
+
+- [x] `src/phone/default-program.js`: MONDAY - Legs (back squat, leg press, Bulgarian split squat, leg curl, leg
+  extension, calf raise), TUESDAY - Push (bench press, overhead press, incline dumbbell press, lateral raise,
+  triceps pushdown, push-up), THURSDAY - Pull (Romanian deadlift, bent-over row, pull-up, lat pulldown, face pull,
+  barbell curl), SATURDAY - Cardio (bike 20 min, rowing machine 10 min, treadmill run 15 min, plank 3x45s, side
+  plank 2x30s each). The old Full body A/B and Short session are gone.
+- [x] Eight more free-exercise-db photo pairs: incline dumbbell press, side lateral raise, triceps pushdown,
+  pull-ups, wide-grip lat pulldown, face pull, barbell curl, stationary rowing; rules in `src/phone/photos.js`
+  (any curl other than a leg or Nordic curl shows the barbell curl). All 23 starter slots have a photo
+  (`tests/photos.test.ts`).
+- [x] `scripts/demo-data.mjs`: six weeks of the four days. `scripts/check-phone.mjs`: single-leg page Monday index
+  2, timed hold Saturday index 4; the tick/swipe checks keep Thursday (Romanian deadlift, then bent-over row with
+  its bar picker). `scripts/check-simulator.mjs`: every weekday header becomes a saved workout; the picker counts
+  5 (its quick workout plus the four).
+- [x] Checks: `npm test` 65; `npm run build`; `npm run test:phone` PASS; `npm run test:simulator` PASS. The
+  simulator's new captures differ from the committed set only in clock times and, on 01-pick, '1 of 5' for
+  '1 of 4'; the committed set (also on the portal) is kept. Package `.local/workout-glass-1.1.6.ehpk` 3,079,776
+  bytes, SHA-256 4e3845d16724e3783c69ab4fb98a52dd06a7deadb5af36622e72b3cd79acf18a.
+- [ ] Upload 1.1.6 and select it in the portal in place of 1.1.5: needs the developer's OK. Not done.
+
 ## v1.1.5: a photo for every starter exercise (opened 2026-12-11 UTC)
 
 From the developer's phone test of 1.1.4 (2026-12-11, screenshot of Full body A): bench press, bent-over row and
