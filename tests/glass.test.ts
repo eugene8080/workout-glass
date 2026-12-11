@@ -13,7 +13,7 @@ import {
   FLASH_MARK, HINT, MIN_FOLD, SET_LINE_MAX, duration, encodeFrame, foldLine, hintLine, setLine, setListLines, workoutPanels, type GlassSet, type HintAction, type Selection,
   type Snapshot,
 } from '../src/glass/panels.ts';
-import { MAX_SETS } from '../src/phone/glass-contract.js';
+import { MAX_SETS, validateSnapshot } from '../src/phone/glass-contract.js';
 import { panels as nativePanels } from '../src/glass/native.ts';
 
 const NOW = Date.UTC(2026, 11, 10, 9, 30, 0);
@@ -46,9 +46,11 @@ function assertFits(panels: string[]): void {
   });
 }
 
-test('1.1.3: every countdown, DONE and end time fits the top-centre timer and is centred on x 288', () => {
-  const lines = ['DONE', 'L DONE', 'R DONE', 'GYM DONE', 'L REST 01:30', 'R HOLD 00:45', 'R HOLD 59:59', 'R HOLD 100:00'];
-  for (let seconds = 1; seconds <= 3600; seconds += 7) for (const prefix of ['REST', 'L REST', 'R REST', 'HOLD', 'L HOLD', 'R HOLD']) lines.push(`${prefix} ${duration(seconds)}`);
+test('1.1.3/1.1.8: every timer line, DONE and end time fits the top-centre timer and is centred on x 288', () => {
+  const lines = ['DONE', 'L DONE', 'R DONE', 'GYM DONE', 'L REST 01:30', 'R ELAPSED 00:45', 'R ELAPSED 59:59', 'R ELAPSED 100:00', 'R TIME 100:00'];
+  for (let seconds = 0; seconds <= 3600; seconds += 7) {
+    for (const prefix of ['REST', 'L REST', 'R REST', 'ELAPSED', 'L ELAPSED', 'R ELAPSED', 'TIME', 'L TIME', 'R TIME']) lines.push(`${prefix} ${duration(seconds)}`);
+  }
   for (let hour = 0; hour < 24; hour++) for (const minute of ['00', '37', '59']) lines.push(`End ${String(hour).padStart(2, '0')}:${minute}:59`);
   const centre = DISPLAY.width / 2;
   for (const line of lines) {
@@ -60,7 +62,8 @@ test('1.1.3: every countdown, DONE and end time fits the top-centre timer and is
     const mid = left + getTextWidth(line) / 2;
     assert.ok(Math.abs(mid - centre) <= getTextWidth(' ') / 2, `${line}: centred at ${mid}`);
   }
-  assert.deepEqual(TIMER_BOX, { x: 220, y: 16, width: 136, height: 54 });
+  // 1.1.8: 162 px wide (was 136) for "R ELAPSED 100:00".
+  assert.deepEqual(TIMER_BOX, { x: 207, y: 16, width: 162, height: 54 });
   assert.equal(TIMER_BOX.x + TIMER_BOX.width / 2, centre, 'the box is centred on x 288');
   assert.ok(TIMER_BOX.y + TIMER_BOX.height < CENTRAL_EXCLUSION.y, 'both lines above the clear centre (y < 72)');
   assert.equal(WORKOUT_CORNERS[TIMER_PANEL], TIMER_BOX);
@@ -91,8 +94,8 @@ test('every panel keeps the centre clear, nothing reaches the right 8 px, and pa
   assert.ok(SET_LIST.y >= TOP_LEFT.y + TOP_LEFT.height, 'below the top-left lines');
   assert.equal(SET_LIST.x + SET_LIST.width, CENTRAL_EXCLUSION.x, 'left of the centre');
   // 1.1.3: the top row is top left | timer (top centre) | top right, side by side, all above the clear centre.
-  assert.deepEqual(TOP_LEFT, { x: 8, y: 16, width: 212, height: 54 });
-  assert.deepEqual(TOP_RIGHT, { x: 356, y: 16, width: 212, height: 54 });
+  assert.deepEqual(TOP_LEFT, { x: 8, y: 16, width: 199, height: 54 });
+  assert.deepEqual(TOP_RIGHT, { x: 369, y: 16, width: 199, height: 54 });
   assert.equal(TOP_LEFT.x + TOP_LEFT.width, TIMER_BOX.x, 'top left ends where the timer starts');
   assert.equal(TOP_RIGHT.x, TIMER_BOX.x + TIMER_BOX.width, 'top right starts where the timer ends');
   for (const rect of [TOP_LEFT, TIMER_BOX, TOP_RIGHT]) assert.ok(rect.y + rect.height <= CENTRAL_EXCLUSION.y);
@@ -396,7 +399,8 @@ test('the hint is centred at the bottom in the G2 font, and a flash marks it wit
 test('1.1.3 collision rule: long exercise and workout names are cut with an ellipsis before the timer', () => {
   const names = ['Single-leg Romanian deadlift with a long pause', 'Bulgarian split squat, rear foot elevated', 'Copenhagen side plank',
     'Bulgarian split squat', 'Back squat', 'W'.repeat(40), 'Dumbbell bench press on the incline bench at 30 degrees'];
-  const running = [{ key: 'R' as const, exerciseId: 'x', name: 'x', setNumber: 1, holdUntil: NOW + 3_599_000, restUntil: null }];
+  // The widest timer line: a one-sided timed set of 100 minutes, 59:59 in.
+  const running = [{ key: 'R' as const, exerciseId: 'x', name: 'x', setNumber: 1, holdUntil: NOW + 2_401_000, restUntil: null, holdFrom: NOW - 3_599_000 }];
   for (const name of names) for (const timers of [[], running]) {
     const sel = selection({ name, workout: name, side: 'R', setNumber: 12, setCount: 12, completed: true });
     const panels = workoutPanels(snapshot({ selection: sel, timers }), NOW);
@@ -416,14 +420,16 @@ test('1.1.3 collision rule: long exercise and workout names are cut with an elli
     for (const line of panels[TIMER_PANEL].split('\n')) assert.ok(getTextWidth(line) <= TIMER_BOX.width - 1);
   }
   // The longest timer line that can occur still leaves the top-left text room on its left.
-  const widest = Math.max(...['R HOLD 59:59', 'End 00:00:00', 'GYM DONE'].map(getTextWidth));
+  const widest = Math.max(...['R ELAPSED 100:00', 'End 00:00:00', 'GYM DONE'].map(getTextWidth));
   assert.ok(DISPLAY.width / 2 - widest / 2 > TOP_LEFT.x + TOP_LEFT.width - 1);
 });
 
 test('1.1.3: the top centre shows only a running timer, or GYM DONE at the end', () => {
   const rest = { key: 'both' as const, exerciseId: 'back-squat', name: 'Back squat', setNumber: 1, holdUntil: null, restUntil: NOW + 87_000 };
   assert.match(workoutPanels(snapshot({ timers: [rest] }), NOW)[TIMER_PANEL], /^REST 01:27\nEnd \d\d:\d\d:\d\d$/);
-  assert.match(workoutPanels(snapshot({ timers: [{ ...rest, key: 'L', holdUntil: NOW + 45_000, restUntil: null }] }), NOW)[TIMER_PANEL], /^L HOLD 00:45\nEnd /);
+  // 1.1.8: a timed set counts up from its start; a snapshot from before 1.1.8 (no start) shows the time left.
+  assert.match(workoutPanels(snapshot({ timers: [{ ...rest, key: 'L', holdUntil: NOW + 45_000, restUntil: null, holdFrom: NOW - 15_000 }] }), NOW)[TIMER_PANEL], /^L ELAPSED 00:15\nEnd /);
+  assert.match(workoutPanels(snapshot({ timers: [{ ...rest, key: 'L', holdUntil: NOW + 45_000, restUntil: null }] }), NOW)[TIMER_PANEL], /^L TIME 00:45\nEnd /);
   assert.match(workoutPanels(snapshot({ timers: [{ ...rest, restUntil: NOW - 1000 }] }), NOW)[TIMER_PANEL], /^DONE\nEnd /, 'an ended rest stays as DONE (as in 1.1.1)');
   assert.equal(workoutPanels(snapshot(), NOW)[TIMER_PANEL], '');
   assert.equal(workoutPanels(snapshot({ gym: null }), NOW)[TIMER_PANEL], '');
@@ -435,4 +441,31 @@ test('1.1.3: the top centre shows only a running timer, or GYM DONE at the end',
   const both = workoutPanels(snapshot({ timers: [{ ...rest, key: 'L' }, { ...rest, key: 'R', restUntil: NOW + 30_000 }] }), NOW);
   assert.match(both[TIMER_PANEL], /^L REST 01:27/);
   assert.equal(both[3], 'R REST 00:30');
+});
+test('1.1.8: a timed set (the bike, a plank) shows ELAPSED counting up from 00:00 to its length, then DONE', () => {
+  const bike = { key: 'both' as const, exerciseId: 'bike', name: 'Bike', setNumber: 1, holdFrom: NOW, holdUntil: NOW + 1_200_000, restUntil: null };
+  const line = (at: number): string => workoutPanels(snapshot({ timers: [bike] }), at)[TIMER_PANEL].split('\n')[0];
+  assert.equal(line(NOW), 'ELAPSED 00:00');
+  assert.equal(line(NOW + 999), 'ELAPSED 00:00', 'whole seconds, rounded down');
+  assert.equal(line(NOW + 15_000), 'ELAPSED 00:15');
+  assert.equal(line(NOW + 1_199_999), 'ELAPSED 19:59');
+  assert.equal(line(NOW + 1_200_000), 'DONE', 'at its end the timer is done');
+  // A second timer (the other side) uses the same words.
+  const left = { ...bike, key: 'L' as const, exerciseId: 'side-plank', name: 'Side plank', holdFrom: NOW - 5_000, holdUntil: NOW + 25_000 };
+  const right = { ...left, key: 'R' as const, holdFrom: NOW - 10_000, holdUntil: NOW + 20_000 };
+  const panels = workoutPanels(snapshot({ timers: [left, right] }), NOW);
+  assert.match(panels[TIMER_PANEL], /^L ELAPSED 00:05\n/);
+  assert.match(panels[3], /^R ELAPSED 00:10$/m);
+  // A rest still counts down.
+  assert.match(workoutPanels(snapshot({ timers: [{ ...bike, holdFrom: null, holdUntil: null, restUntil: NOW + 90_000 }] }), NOW)[TIMER_PANEL], /^REST 01:30\n/);
+});
+
+test('1.1.8: the contract keeps a timed set\'s start and refuses one after its end', () => {
+  const base = { schemaVersion: 1, version: 1, runId: 'run-1', gym: { startedAt: NOW - 1000, finishedAt: null },
+    selection: null, timers: [], pendingLog: false, updatedAt: NOW };
+  const timer = { key: 'both', exerciseId: 'bike', name: 'Bike', setNumber: 1, holdUntil: NOW + 60_000, restUntil: null };
+  assert.equal(validateSnapshot({ ...base, timers: [{ ...timer, holdFrom: NOW }] }).timers[0].holdFrom, NOW);
+  assert.equal(validateSnapshot({ ...base, timers: [timer] }).timers[0].holdFrom, null, 'older snapshots have none');
+  assert.throws(() => validateSnapshot({ ...base, timers: [{ ...timer, holdFrom: NOW + 61_000 }] }));
+  assert.throws(() => validateSnapshot({ ...base, timers: [{ ...timer, holdUntil: null, restUntil: NOW + 60_000, holdFrom: NOW }] }));
 });

@@ -303,7 +303,7 @@ function startHold(ctx, i, onTicked = () => {}) {
   const set = log.sets[i];
   if (glass.ensureStarted()) publishTimers();
   const label = `${ex.name}${set.side ? " · " + sideName[set.side] : ""}`;
-  const seconds = set.seconds || ex.seconds || 30, end = Date.now() + seconds * 1000;
+  const seconds = set.seconds || ex.seconds || 30, start = Date.now(), end = start + seconds * 1000;
   const rest = log.sets.some(s => s !== set && !s.done && s.side === set.side) ? holdRest(ex) : 0;
   startTimer(seconds, label, (deadline) => {
     set.done = true;
@@ -313,7 +313,7 @@ function startHold(ctx, i, onTicked = () => {}) {
     onTicked(set);
     afterSetChange(ctx);
   }, set.side || "both", { end, chain: { key: set.side || 'both', exerciseId: ex.id,
-    name: ex.name.slice(0, 160), setNumber: i + 1, holdUntil: end, restUntil: rest ? end + rest * 1000 : null } });
+    name: ex.name.slice(0, 160), setNumber: i + 1, holdUntil: end, restUntil: rest ? end + rest * 1000 : null, holdFrom: start } });
 }
 
 // ---------- views ----------

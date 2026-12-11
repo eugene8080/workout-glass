@@ -3,7 +3,7 @@
 A gym logbook for your week that runs your workout on Even Realities G2 glasses, set by set, with rest timers,
 while your phone stays in your pocket. Everything is stored on your phone. There is no account and no server.
 
-Status: version 1.1.7, built for Even Hub. Not medical advice.
+Status: version 1.1.8, built for Even Hub. Not medical advice.
 
 | Set | Rest | Timed hold |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ npm run build           # type check and Vite build into dist/
 npm test                # unit tests: storage, glasses loop, input, layout, writer, parser
 npm run test:phone      # phone page at 390 px, light and dark (Playwright, Microsoft Edge)
 npm run test:simulator  # a whole workout from the glasses in the Even Hub simulator; store screenshots
-npm run pack            # .local/workout-glass-1.1.7.ehpk
+npm run pack            # .local/workout-glass-1.1.8.ehpk
 ```
 
 `npm run dev` serves the app at `http://127.0.0.1:5190/`. Add `?browser=1` to use the phone page in a normal
