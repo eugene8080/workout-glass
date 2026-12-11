@@ -3,7 +3,14 @@
 Updated: 2026-12-11 (UTC), version 1.1.5. Copy each block into the Dev Portal field it names. All screenshots
 and examples use invented data.
 
-## Submission sheet (portal state 2026-12-11 18:30 UTC)
+## Submission sheet (SUBMITTED 2026-12-11 19:29 UTC: v1.1.8, Daily Utility, Routines, In review)
+
+Submitted by Claude in the developer's signed-in portal session at his request ("I'm happy with 1.1.8 let's
+submit"). Portal after Submit: v1.1.8 In review, challenge 'Create with Even Hub: Daily Utility', Routines,
+'Entry received', entry version v1.1.8; `evenhub ls` shows 1.1.8 In Review. Next: Even's review, then the
+developer presses Publish before 2026-12-20 16:00 UTC (reviewed AND published, no grace period).
+
+State of each item at submission:
 
 Portal: hub.evenrealities.com > My projects > Workout Glass > Store listing. Checklist and what is in each field:
 
@@ -11,18 +18,18 @@ Portal: hub.evenrealities.com > My projects > Workout Glass > Store listing. Che
 | --- | --- | --- |
 | Basic info | done | Name `Workout Glass`; tagline below (set with `evenhub update`, 2026-12-11) |
 | App icon | done | `store/icon/icon-24.png` (set with `evenhub update --icon`, 2026-12-10) |
-| Cover and screenshots | done (5th to replace) | The 7 files in `store/screenshots/`, uploaded in this order: 03-rest (cover), 01-pick, 02-set, 04-next-exercise, 05-hold, 06-all-done, 07-gym-done; environment Interior > Home (the portal has no gym photo) |
+| Cover and screenshots | done | The 7 files in `store/screenshots/`, uploaded in this order: 03-rest (cover), 01-pick, 02-set, 04-next-exercise, 05-hold, 06-all-done, 07-gym-done; environment Interior > Home (the portal has no gym photo) |
 | App description | done | `store/description.txt` (1,971 characters as the portal counts); Category **Health**; tags gym, workout, strength, fitness, timer |
 | Accounts and paid features | done | Own account No, own API key No, own backend No, in-app purchases No |
 | Permissions | done | None (`app.json` permissions `[]`) |
-| Privacy and terms | **open** | The portal's policy generator. Its first page needs a contact telephone and address, which it prints in the public policy; name and email come from the developer profile. The developer enters these. |
+| Privacy and terms | done (by the developer) | The portal's policy generator: contact telephone and address entered by the developer; permissions none; location No; AI No; no data collected. |
 | Publish to hub | open | **Do in one sitting, after Privacy and terms** (the page keeps these only until it reloads; checked 2026-12-11): Select build > **v1.1.8** (on beta since 2026-12-11) > Confirm; Optional challenge 'Create with Even Hub: Daily Utility' > Add to submission > Track **Routines** > paste the entry text below > Save selection; then **Submit for review**. |
 
-### Challenge entry text ('How does your app fit this track?', 687 characters)
+### Challenge entry text ('How does your app fit this track?', 685 characters as submitted)
 
 The portal's hint: 'Describe the everyday task it helps with and what's new in this release.'
 
-> Workout Glass runs a planned strength session on G2 one set at a time, phone locked in a pocket. The glasses show the exercise, set and target, every set of the exercise (done, current, to come), the rest timer and the next exercise. One long press logs the set and starts the rest; a single tap logs nothing, so a bump cannot tick a set, and the bottom line always says what a hold will do. Timed holds count down and log themselves. Workouts are written once and scheduled by weekday, sets start from last time's weights, and Progress shows each lift's trend. No account, no network: data stays on the phone. New: the first public release, ported from the developer's own training app.
+> Workout Glass runs a planned strength session on G2 one set at a time, phone locked in a pocket. The glasses show the exercise, set and target, every set of the exercise (done, current, to come), the rest timer and the next exercise. One long press logs the set and starts the rest; a single tap logs nothing, so a bump cannot tick a set, and the bottom line always says what a hold will do. Timed holds count up and log themselves. Workouts are written once and scheduled by weekday, sets start from last time's weights, and Progress shows each lift's trend. No account, no network: data stays on the phone. New: the first public release, ported from the developer's own training app.
 
 Contest rules that bear on this entry (hub.evenrealities.com/challenge, as read 2026-12-10): the nominated version
 must be reviewed AND published before 2026-12-20 16:00 UTC, with no grace period; one cash award per creator
