@@ -106,7 +106,7 @@ function validateLog(log: unknown, where: string, problems: Problems): ExerciseL
 }
 
 /** Validate one session document. Returns null and adds problems when it is not usable. */
-export function validateSession(id: string, raw: unknown, problems: Problems): Session | null {
+export function validateSession(id: string, raw: unknown, problems: Problems, webAppSkips?: { measurements: number }): Session | null {
   const where = `session ${id}`;
   const before = problems.length;
   if (!isObject(raw)) { problems.push(`${where}: must be an object`); return null; }
@@ -120,6 +120,15 @@ export function validateSession(id: string, raw: unknown, problems: Problems): S
   const entries = Object.entries(raw.exercises);
   if (entries.length > 100) problems.push(`${where}: more than 100 exercises`);
   for (const [exId, log] of entries) {
+    // The web app can embed a standalone assessment inside a regular training day.
+    // A real exercise may also carry a measurement, so match the generated assessment key.
+    if (webAppSkips && isObject(log) && exId.startsWith('measurement-')) {
+      const measurementId = isObject(log.measurement) ? log.measurement.id : log.assessmentId;
+      if (typeof measurementId === 'string' && exId === `measurement-${measurementId}`) {
+        webAppSkips.measurements++;
+        continue;
+      }
+    }
     if (!/^[a-z0-9-]{1,160}$/.test(exId)) { problems.push(`${where}: exercise id "${exId.slice(0, 40)}" is not valid`); continue; }
     const valid = validateLog(log, `${where} ${exId}`, problems);
     if (valid) exercises[exId] = valid;
@@ -155,11 +164,16 @@ function validatePrefs(raw: unknown, problems: Problems): Prefs | null {
 }
 
 const VIDEO = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/[^\s"'<>]{1,400}$/;
-function validateMedia(raw: unknown, problems: Problems, skipped: { photos: number }): Record<string, Media> {
+function validateMedia(raw: unknown, problems: Problems, skipped: { photos: number }, webAppSkips?: { testVideos: number }): Record<string, Media> {
   if (raw === undefined || raw === null) return {};
   if (!isObject(raw)) { problems.push('media: must be an object'); return {}; }
   const out: Record<string, Media> = {};
   for (const [id, entry] of Object.entries(raw)) {
+    // Camel-case test IDs belong to the web app's Tests view. Normal exercise IDs are lowercase.
+    if (webAppSkips && /^test-[a-z][a-zA-Z0-9]*[A-Z][a-zA-Z0-9]*$/.test(id) && isObject(entry)) {
+      webAppSkips.testVideos++;
+      continue;
+    }
     if (!/^[a-z0-9-]{1,160}$/.test(id) || !isObject(entry)) { problems.push(`media ${id.slice(0, 40)}: not valid`); continue; }
     if (entry.image || entry.asset) skipped.photos++;
     if (typeof entry.video === 'string' && VIDEO.test(entry.video)) out[id] = { video: entry.video, updatedAt: Number(entry.updatedAt) || 0 };
@@ -195,18 +209,21 @@ export function parseBackup(text: string): BackupResult {
   if (problems.length) return { ok: false, problems };
   const sessions: Record<string, Session> = {};
   const skipped = { sessions: 0, photos: 0, other: [] as string[] };
+  const webAppSkips = raw.app === undefined ? { measurements: 0, testVideos: 0 } : undefined;
   const entries = Object.entries(raw.sessions as Record<string, unknown>);
   if (entries.length > 20_000) return { ok: false, problems: ['sessions: more than 20000 records'] };
   for (const [id, session] of entries) {
     const dayId = isObject(session) ? session.dayId : undefined;
     // Records of the original app's features that this app does not have, and its other sections.
     if (typeof dayId === 'string' && ![...DAY_IDS, 'body'].includes(dayId)) { skipped.sessions++; continue; }
-    const valid = validateSession(id, session, problems);
+    const valid = validateSession(id, session, problems, webAppSkips);
     if (valid) sessions[id] = valid;
     if (problems.length > 50) break;
   }
   const prefs = validatePrefs(raw.prefs, problems);
-  const media = validateMedia(raw.media, problems, skipped);
+  const media = validateMedia(raw.media, problems, skipped, webAppSkips);
+  if (webAppSkips?.measurements) skipped.other.push(`${webAppSkips.measurements} workout measurement${webAppSkips.measurements === 1 ? '' : 's'}`);
+  if (webAppSkips?.testVideos) skipped.other.push(`${webAppSkips.testVideos} test video link${webAppSkips.testVideos === 1 ? '' : 's'}`);
   if (raw.phases) skipped.other.push('training phases');
   if (problems.length) return { ok: false, problems: problems.slice(0, 20) };
   return {

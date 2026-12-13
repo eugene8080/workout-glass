@@ -162,23 +162,34 @@ test("restore accepts this app's backup and the original app's file, skipping re
   const original = {
     exportedAt: '2026-12-01T00:00:00.000Z', programText: PROGRAM, programUpdatedAt: 5,
     sessions: {
-      '2026-12-01_tue': session('2026-12-01', 'tue', 12),
+      '2026-12-01_tue': {
+        ...session('2026-12-01', 'tue', 12),
+        exercises: {
+          ...session('2026-12-01', 'tue', 12).exercises,
+          'measurement-aclRsi': { name: 'ACL-RSI', sets: [], measurement: { id: 'aclRsi', entry: {} } },
+        },
+      },
       '2026-12-01_test': { id: '2026-12-01_test', date: '2026-12-01', dayId: 'test', exercises: {}, test: {} },
       '2026-12-02_check': { id: '2026-12-02_check', date: '2026-12-02', dayId: 'check', exercises: {} },
       '2026-12-02_other-mon': { id: '2026-12-02_other-mon', date: '2026-12-02', dayId: 'other-mon', exercises: {} },
     },
-    media: { 'goblet-squat': { asset: 'photo-1', image: null, video: 'https://www.youtube.com/watch?v=abcdefghijk' } },
+    media: {
+      'goblet-squat': { asset: 'photo-1', image: null, video: 'https://www.youtube.com/watch?v=abcdefghijk' },
+      'test-slSquat': { video: 'https://www.youtube.com/watch?v=abcdefghijk' },
+    },
     prefs: { unit: 'kg', rest: 60, viewUnit: null, painLimit: 3, bfr: false },
     phases: { active: 1 },
   };
   const result = parseBackup(JSON.stringify(original));
   assert.ok(result.ok);
   if (!result.ok) return;
-  assert.deepEqual(result.skipped, { sessions: 3, photos: 1, other: ['training phases'] });
+  assert.deepEqual(result.skipped, { sessions: 3, photos: 1, other: ['1 workout measurement', '1 test video link', 'training phases'] });
+  assert.equal(parseBackup(JSON.stringify({ ...original, app: 'workout-glass' })).ok, false, 'tagged backups still validate their own formats');
   await store.replaceAll(result.data);
   await store.flush();
   const again = await open(backend);
   assert.deepEqual(Object.keys(again.data.sessions), ['2026-12-01_tue']);
+  assert.deepEqual(Object.keys(again.data.sessions['2026-12-01_tue'].exercises), ['goblet-squat']);
   assert.equal(again.data.sessions['2026-12-01_tue'].exercises['goblet-squat'].sets[0].reps, 12);
   assert.deepEqual(again.data.media, { 'goblet-squat': { video: 'https://www.youtube.com/watch?v=abcdefghijk', updatedAt: 0 } });
   assert.equal(again.data.prefs?.rest, 60);

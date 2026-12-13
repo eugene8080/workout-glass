@@ -1,6 +1,13 @@
 # TODOS
 
-Updated: 2026-12-11 (UTC).
+Updated: 2026-12-13 (UTC).
+
+## v1.1.9: restore a backup from the workout web app
+
+- Fixed web app imports that failed on workout measurements or camel-case test video IDs.
+  The restore counts these alongside the other unsupported records and keeps the regular workout data.
+- Added coverage for both records in an otherwise valid web app backup. Tagged Workout Glass
+  backups and malformed workout records still go through strict validation.
 
 ## v1.1.8: timed sets show ELAPSED counting up (opened 2026-12-11 UTC)
 
