@@ -8,6 +8,10 @@ Updated: 2026-12-13 (UTC).
   The restore counts these alongside the other unsupported records and keeps the regular workout data.
 - Added coverage for both records in an otherwise valid web app backup. Tagged Workout Glass
   backups and malformed workout records still go through strict validation.
+- Merged in PR #27 (7d12ca7). Uploaded and promoted to Even Hub beta on 2026-12-13 UTC.
+  Downloaded the served package and verified its SHA-256 against the local build (3,081,046 bytes,
+  `337a164a5ce18f535c905c500843156f35612800aaae3b04eff8c4e3f66e8305`).
+  The 1.1.8 submission remains in review.
 
 ## v1.1.8: timed sets show ELAPSED counting up (opened 2026-12-11 UTC)
 
