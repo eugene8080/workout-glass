@@ -1,6 +1,6 @@
 # TODOS
 
-Updated: 2026-12-13 (UTC).
+Updated: 2026-12-16 (UTC).
 
 ## v1.1.9: restore a backup from the workout web app
 
@@ -11,7 +11,6 @@ Updated: 2026-12-13 (UTC).
 - Merged in PR #27 (7d12ca7). Uploaded and promoted to Even Hub beta on 2026-12-13 UTC.
   Downloaded the served package and verified its SHA-256 against the local build (3,081,046 bytes,
   `337a164a5ce18f535c905c500843156f35612800aaae3b04eff8c4e3f66e8305`).
-  The 1.1.8 submission remains in review.
 
 ## v1.1.8: timed sets show ELAPSED counting up (opened 2026-12-11 UTC)
 
@@ -34,9 +33,10 @@ works for all exercises which involve time elapsed". He chose ELAPSED counting u
   served build hashes the same as the local package (3,081,080 bytes, SHA-256 5bf69041...82da92). The submission
   uses v1.1.8.
 - [x] Portal screenshots 05-07 re-uploaded 2026-12-11 (05 now `L ELAPSED`), order unchanged.
-- [x] SUBMITTED 2026-12-11 19:29 UTC: v1.1.8 for review, Daily Utility challenge, track Routines (entry text in
-  `store/listing.md`; 'count down' corrected to 'count up' for 1.1.8). Portal: In review, Entry received. Open,
-  waits on Even then the developer: Publish after approval, before 2026-12-20 16:00 UTC.
+- [x] Submitted v1.1.8 on 2026-12-11 at 19:29 UTC for the Daily Utility challenge, Routines track.
+  The entry text in `store/listing.md` describes the timer counting up.
+- [x] Even Hub approved the v1.1.8 contest entry on 2026-12-16. The portal shows **Awaiting publication**.
+- [ ] Publish v1.1.8 from the Dev Portal before 2026-12-20 at 16:00 UTC.
 
 ### Rest written in the workout (also 1.1.8, 2026-12-11)
 
