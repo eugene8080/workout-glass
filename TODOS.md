@@ -1,6 +1,6 @@
 # TODOS
 
-Updated: 2026-12-16 (UTC).
+Updated: 2026-12-17 (UTC).
 
 ## v1.1.9: restore a backup from the workout web app
 
@@ -11,6 +11,7 @@ Updated: 2026-12-16 (UTC).
 - Merged in PR #27 (7d12ca7). Uploaded and promoted to Even Hub beta on 2026-12-13 UTC.
   Downloaded the served package and verified its SHA-256 against the local build (3,081,046 bytes,
   `337a164a5ce18f535c905c500843156f35612800aaae3b04eff8c4e3f66e8305`).
+- Verified on 2026-12-17 that Even Hub lists v1.1.9 as Published on the public and beta channels.
 
 ## v1.1.8: timed sets show ELAPSED counting up (opened 2026-12-11 UTC)
 
@@ -36,7 +37,10 @@ works for all exercises which involve time elapsed". He chose ELAPSED counting u
 - [x] Submitted v1.1.8 on 2026-12-11 at 19:29 UTC for the Daily Utility challenge, Routines track.
   The entry text in `store/listing.md` describes the timer counting up.
 - [x] Even Hub approved the v1.1.8 contest entry on 2026-12-16. The portal shows **Awaiting publication**.
-- [ ] Publish v1.1.8 from the Dev Portal before 2026-12-20 at 16:00 UTC.
+- [ ] Confirm campaign eligibility with Even DevRel before 2026-12-20 at 16:00 UTC. The portal still
+  nominates v1.1.8 and shows **Entry received**, awaiting eligibility review. The build list shows v1.1.8
+  as Approved with no channel, while v1.1.9 is public. The campaign rules require the nominated version
+  to pass review and be publicly published by the deadline.
 
 ### Rest written in the workout (also 1.1.8, 2026-12-11)
 
