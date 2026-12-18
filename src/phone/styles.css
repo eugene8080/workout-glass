@@ -281,6 +281,7 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-
 .help summary { cursor: pointer; font-weight: 600; }
 .help pre { background: var(--surface-2); padding: 10px; border-radius: 10px; overflow-x: auto; font-size: 0.85rem; }
 .help ul { padding-left: 20px; font-size: 0.92rem; }
+#ai-workout-prompt { margin-top: 10px; font: 0.85rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 textarea {
   width: 100%; font: 0.9rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px;

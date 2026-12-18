@@ -42,6 +42,14 @@ function toast(msg) {
   toast.t = setTimeout(() => (el.hidden = true), 2600);
 }
 
+async function copyText(text, area) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* Even WebViews can restrict clipboard access. */ }
+  if (!area) return false;
+  area.focus();
+  area.select();
+  try { return document.execCommand("copy"); } catch { return false; }
+}
+
 // ---------- sessions ----------
 
 const sessionKey = (date, dayId) => `${date}_${dayId}`;
@@ -989,6 +997,31 @@ function workoutMeta(sec) {
 
 // Port note: the original Workouts page also had a section selector on each workout and a section of
 // training phases; those are personal, non-gym features and are left out.
+const WORKOUT_EXAMPLE = `Single-leg leg press, 3s lowering: L 4x6-8, R 2x6-8 r90
+Hamstring curl: 3x10 @ 40kg r2m
+Couch stretch: 2x45s each r60
+Foam roll quads: 2 min r0`;
+
+const AI_WORKOUT_PROMPT = `Write one workout for Workout Glass using the request at the end.
+
+Return only one plain-text code block. Start with WORKOUT - followed by a short title. Then write one exercise per line, with no bullets, section headings, or commentary.
+
+Example format:
+WORKOUT - Lower body
+${WORKOUT_EXAMPLE}
+
+Format rules:
+- 3x10 means three sets of ten reps. Use a range like 3x6-8 if appropriate.
+- Use L and R for different set counts per side, or each for the same count on both sides.
+- Use a duration like 2 min for one timed exercise or 2x45s for two timed sets.
+- Use @ 40kg or @ 90lb for an optional starting weight. Include a weight only if my request gives you one.
+- Put rest at the end of the line. r60 means 60 seconds, r2m means two minutes, and r0 means no rest.
+- Put a short coaching cue after a comma in the exercise name, before the colon.
+- If a cardio block has intervals, put the interval instructions in the coaching cue and the total duration after the colon.
+
+Here is the workout I want:
+`;
+
 function viewWorkouts() {
   setTitle("Workouts");
   const split = splitSections(store.data.programText);
@@ -1036,24 +1069,30 @@ function viewWorkouts() {
       <h1>Workouts</h1>
       <p class="muted">Your saved workouts. Schedule each one on a weekday, or keep it unscheduled and use it on any day from that day's page. Changes save as you type.</p>
     </header>
+    <details class="help">
+      <summary>Create a workout with AI</summary>
+      <p class="small">Copy the prompt into an AI chat and add your workout request at the end. Open a day, paste the reply into the plan box, and tap Use this workout.</p>
+      <div class="row"><button class="btn btn-small" data-action="copy-ai-prompt">Copy AI prompt</button></div>
+      <textarea id="ai-workout-prompt" rows="9" readonly spellcheck="false" aria-label="AI workout prompt">${h(AI_WORKOUT_PROMPT)}</textarea>
+    </details>
     <div class="workout-list">${sections.map(card).join("")}</div>
     <button class="btn btn-ghost add-workout" data-action="wc-add">+ Add workout</button>
 
     <details class="help">
       <summary>How to write a workout</summary>
-      <pre>Single-leg leg press, 3s lowering: L 4x6-8, R 2x6-8
-Hamstring curl: 3x10 @ 40kg
-Couch stretch: 2x45s each
-Foam roll quads: 2 min</pre>
+      <pre>${h(WORKOUT_EXAMPLE)}</pre>
       <ul>
         <li>One exercise per line. <code>3x10</code> = 3 sets of 10. <code>L 4x8, R 2x8</code> = different set counts per leg.</li>
         <li><code>each</code> = that many sets on each side. <code>45s</code> or <code>2 min</code> = a timed hold with a timer.</li>
         <li><code>@ 40kg</code> sets a starting weight. After your first session the app uses what you actually did.</li>
         <li><code>r60</code> after the sets = 60 seconds' rest between sets (also <code>r2m</code>, <code>rest 90s</code>). It replaces the rest timer from Settings for that exercise, and gives timed sets like planks a rest too. <code>r0</code> = no rest.</li>
         <li>Text after a comma, like <code>3s lowering</code>, becomes a coaching note.</li>
-        <li><code>Stretches as Monday</code> copies the matching exercises from the workout scheduled on Monday.</li>
-        <li>Plans pasted into a day's page use the same format, and a title line at the top becomes the workout's name.</li>
+        <li>When pasting a plan into a day's page, start with <code>WORKOUT - Your title</code> to name it.</li>
       </ul>
+      <details>
+        <summary>Reuse exercises from another day</summary>
+        <p class="small">Write <code>Plank as Monday</code> on its own line to copy exercises with “plank” in their name from your scheduled Monday workout.</p>
+      </details>
     </details>
 
     <details class="help">
@@ -1154,6 +1193,11 @@ Foam roll quads: 2 min</pre>
     const i = Number(btn.dataset.i);
     const sec = sections[i];
     switch (btn.dataset.action) {
+      case "copy-ai-prompt": {
+        const area = app.querySelector("#ai-workout-prompt");
+        toast(await copyText(area.value, area) ? "AI prompt copied" : "Prompt selected. Copy it from your keyboard or menu.");
+        break;
+      }
       case "wc-add": {
         sections.push({ dayId: null, name: "New workout", lines: [] });
         nextOpen = readOpen().add(sections.length - 1); // drawn open, so its name field can take focus
@@ -1307,12 +1351,6 @@ function viewSettings() {
       <div class="row"><button class="btn btn-ghost btn-small" data-action="copy-output">Copy text</button></div>`;
     out.querySelector("#export-text").value = text;
   };
-  const copy = async (text, area) => {
-    try { await navigator.clipboard.writeText(text); return true; } catch { /* WebViews may refuse; fall back */ }
-    if (!area) return false;
-    area.focus(); area.select();
-    try { return document.execCommand("copy"); } catch { return false; }
-  };
   app.addEventListener("click", async (e) => {
     const action = e.target.closest("[data-action]")?.dataset.action;
     switch (action) {
@@ -1331,12 +1369,12 @@ function viewSettings() {
       case "copy-backup": {
         const json = backupDocument(store.data, Date.now(), appVersion);
         showOutput("Backup (JSON).", json);
-        toast((await copy(json, out.querySelector("#export-text"))) ? "Backup copied" : "Select the text and copy it.");
+        toast((await copyText(json, out.querySelector("#export-text"))) ? "Backup copied" : "Select the text and copy it.");
         break;
       }
       case "copy-output": {
         const area = out.querySelector("#export-text");
-        toast((await copy(area.value, area)) ? "Copied" : "Select the text and copy it.");
+        toast((await copyText(area.value, area)) ? "Copied" : "Select the text and copy it.");
         break;
       }
       case "import-text":
