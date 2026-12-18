@@ -319,6 +319,9 @@ export function parseProgram(text) {
  */
 export function parseWorkout(text, program) {
   const warnings = [];
+  // Copying an entire chat reply can include the fence around its plain-text workout.
+  const fenced = text.trim().match(/^```(?:text|plaintext)?[^\S\r\n]*\r?\n([\s\S]*?)\r?\n```$/i);
+  if (fenced && !/(?:^|\n)\s*```/.test(fenced[1])) text = fenced[1];
   const { notes, sections } = splitSections(text);
   let name = sections[0]?.name || "";
   let lines = sections.length ? sections.flatMap((s) => s.lines) : notes;
@@ -327,7 +330,7 @@ export function parseWorkout(text, program) {
     // A first line becomes the workout's name only when it reads like one ("Leg day",
     // "Upper body session", "Warm-up:"), so "Deadlift three times 10" stays an exercise.
     const first = lines[0].trim();
-    const looksLikeTitle = /:$/.test(first) || /\b(day|workout|session|plan|routine|program|week|circuit|full body|upper body|lower body)\b/i.test(first);
+    const looksLikeTitle = /:$/.test(first) || /\b(day|workout|session|plan|routine|program|week|circuit|(?:full|upper|lower)[ -]body)\b/i.test(first);
     if (!BULLET.test(first) && parseExercise(first).noRx && looksLikeTitle && lines.length > 1) {
       name = first.replace(/:$/, "");
       lines = lines.slice(1);

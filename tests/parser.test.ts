@@ -8,6 +8,26 @@ import { canonicalName } from '../src/phone/exercise-aliases.js';
 
 const exercise = (line: string) => parseWorkout(line).exercises[0];
 
+test('AI workout replies paste directly with a code fence or a hyphenated title', () => {
+  const title = 'Hockey Lower-Body Strength & Conditioning';
+  const lines = [
+    'Trap bar deadlift, brace hard: 4x5 @ 100kg r2m',
+    'Bulgarian split squat, 3s lowering: L 3x6-8, R 3x6-8 r90',
+    'Assault bike intervals, 20s sprint / 40s easy: 8 min r0',
+  ].join('\n');
+  const reply = ['```text', `WORKOUT - ${title}`, lines, '```'].join('\n');
+  for (const input of [`${title}\n${lines}`, reply]) {
+    const result = parseWorkout(input);
+    assert.equal(result.name, title);
+    assert.deepEqual(result.warnings, []);
+    assert.equal(result.exercises.length, 3);
+    assert.equal(result.exercises[0].rest, 120);
+    assert.equal(result.exercises[1].layout, 'sides');
+    assert.equal(result.exercises[2].seconds, 480);
+    assert.equal(result.exercises[2].rest, 0);
+  }
+});
+
 test('split squat holds without each get four timed sets on each side', () => {
   for (const parse of [parseWorkout, (text: string) => parseProgram(`THURSDAY\n${text}`).days[3]]) {
     const ex = parse('Split squat isometric: 4x30s').exercises[0];

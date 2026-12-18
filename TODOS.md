@@ -1,6 +1,14 @@
 # TODOS
 
-Updated: 2026-12-17 (UTC).
+Updated: 2026-12-18 (UTC).
+
+## v1.1.10 · Copy a Workout Glass prompt into an AI chat
+
+- Add a copyable prompt on the Workouts page. It asks for paste-ready workout text and leaves a
+  place to describe the desired session. Move the scheduled-day example into its own help disclosure.
+- Accept a pasted plain-text code block and recognize a hyphenated upper- or lower-body title.
+- The promo uses the new prompt flow and opens with a notebook at the gym.
+  See `docs/video/storyboard-workout-glass.md`.
 
 ## v1.1.9: restore a backup from the workout web app
 
