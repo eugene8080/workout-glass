@@ -6,6 +6,7 @@ For lifters who track their sessions and anyone who wants to turn an AI chat int
 run on the phone or on G2. Target a 75-second main cut for the Even Hub listing and YouTube.
 Capture public v1.1.13, built from release code at commit `0f98c52`, with synthetic workout data.
 Media lives in `.local/video-lifestyle/`.
+Asset check, Gemini prompts and build commands: `docs/video/promo-handoff.md`.
 
 ## Script
 
