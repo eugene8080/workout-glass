@@ -1096,7 +1096,7 @@ function viewWorkouts() {
     </header>
     <details class="help" id="ai-workout-help"${workoutsOpen.aiPromptOpen ? " open" : ""}>
       <summary>Create a workout with AI</summary>
-      <p class="small">Paste this prompt into your AI chat and add your workout requirements below the <code>=====</code> line. You can edit the prompt here before copying it.</p>
+      <p class="small">Paste this prompt into your AI chat and add your workout requirements below the <code>=====</code> line. You can edit the prompt here before copying it. For example, try adding “Write me a leg day workout for a tennis player.”</p>
       <p class="small">To use the reply, open a date in Week, paste it into <strong>Paste a workout for this day</strong>, and tap <strong>Use this workout</strong>.</p>
       <label class="plan-field" for="ai-workout-prompt">Editable AI prompt</label>
       <textarea id="ai-workout-prompt" rows="9" spellcheck="false">${h(aiPromptDraft)}</textarea>
