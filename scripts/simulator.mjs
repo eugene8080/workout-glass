@@ -178,12 +178,12 @@ export async function startSimulator({ root, outDir, path = '/', shotsDir, resul
   }
 
   /** Common end-of-run assertions: text-only updates, no remount per tick, no errors, no external requests. */
-  async function finalChecks() {
+  async function finalChecks(additionalLayoutTransitions = 0) {
     const calls = await page.evaluate(() => window.__calls.map(c => c.method));
     const counts = calls.reduce((all, m) => ({ ...all, [m]: (all[m] ?? 0) + 1 }), {});
     result.calls = counts;
     assert.ok((counts.textContainerUpgrade ?? 0) > 10, 'text-only updates used');
-    assert.ok((counts.createStartUpPageContainer ?? 0) + (counts.rebuildPageContainer ?? 0) <= 3, 'no remount per tick');
+    assert.ok((counts.createStartUpPageContainer ?? 0) + (counts.rebuildPageContainer ?? 0) <= 3 + additionalLayoutTransitions, 'no remount per tick');
     const firstPage = await page.evaluate(() => window.__calls.find(c => c.method === 'createStartUpPageContainer' || c.method === 'rebuildPageContainer'));
     assert.equal(firstPage.data.textObject.length, WORKOUT_CORNERS.length, 'one text container per panel');
     assert.equal(firstPage.data.textObject.filter(t => t.isEventCapture === 1).length, 1, 'one input-capture container');

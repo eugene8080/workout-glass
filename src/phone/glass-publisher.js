@@ -1,4 +1,5 @@
 import { validateSnapshot } from './glass-contract.js';
+import { iso } from './util.js';
 
 // The glasses' display state: the gym clock, the selected set and the rest/hold timers.
 //
@@ -40,12 +41,21 @@ export class GlassPublisher {
     this.changed();
     for (const listener of this.listeners) listener(this.snapshot);
   }
-  get gymActive() { return !!(this.snapshot.gym && this.snapshot.gym.finishedAt === null); }
+  get gymToday() {
+    const gym = this.snapshot.gym;
+    return gym && iso(new Date(gym.startedAt)) === iso(new Date()) ? gym : null;
+  }
+  get gymActive() { return this.gymToday?.finishedAt === null; }
   start() { this.orphaned = false; this.change(s => { s.runId = newRunId(); s.gym = { startedAt: Date.now(), finishedAt: null }; s.timers = []; s.selection = null; }); }
   /** Start the gym clock without clearing the selection: the first set ticked starts it. */
   ensureStarted() {
     if (this.gymActive) return false;
-    this.change(s => { s.runId = newRunId(); s.gym = { startedAt: Date.now(), finishedAt: null }; });
+    const expired = this.snapshot.gym && !this.gymToday;
+    this.change(s => {
+      if (expired) s.timers = [];
+      s.runId = newRunId();
+      s.gym = { startedAt: Date.now(), finishedAt: null };
+    });
     return true;
   }
   finish() { this.change(s => { if (s.gym) s.gym.finishedAt = Math.max(Date.now(), s.gym.startedAt); s.timers = []; }); }

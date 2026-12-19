@@ -58,5 +58,22 @@
   <div id="tip" class="tip" role="tooltip" hidden></div>
   <noscript>Workout Glass needs JavaScript.</noscript>
   <script type="module" src="/src/main.ts"></script>
+  <dialog id="form-video" aria-labelledby="form-video-title">
+    <h2 id="form-video-title">Exercise video</h2>
+    <video muted playsinline preload="none" aria-labelledby="form-video-title"></video>
+    <p id="form-video-caption"></p>
+    <p id="form-video-status" role="status"></p>
+    <form method="dialog">
+      <button id="form-video-play" type="button">Play</button>
+      <button id="form-video-audio" type="button">Unmute</button>
+      <button autofocus>Back to workout</button>
+    </form>
+    <details>
+      <summary>Video credits</summary>
+      <p><a id="form-video-source" target="_blank" rel="noopener"></a>.
+        The source and edited clip are licensed under <a id="form-video-license" target="_blank" rel="noopener"></a>.
+        Adapted with spoken cues and captions. The glasses use a monochrome conversion.</p>
+    </details>
+  </dialog>
 </body>
 </html>

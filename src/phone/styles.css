@@ -740,3 +740,14 @@ a.heat { cursor: pointer; }
 /* The timer bar is ink-coloured, so a black accent fill would vanish into it. */
 :root[data-style="mono"] .timer-fill { background: var(--muted); opacity: 0.5; }
 :root[data-style="mono"] .tabbar svg { stroke-width: 1.5; }
+
+#form-video { box-sizing: border-box; width: min(32rem, calc(100% - 2rem)); padding: 1rem; border: 1px solid #829490; border-radius: 0.75rem; color: #e9edf0; background: #182122; }
+#form-video::backdrop { background: rgb(0 0 0 / 72%); }
+#form-video h2 { margin: 0 0 0.75rem; font-size: 1.2rem; }
+#form-video video { display: block; width: 100%; aspect-ratio: 368 / 240; background: black; border-radius: 0.4rem; }
+#form-video form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#form-video button { min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid #829490; border-radius: 0.5rem; font: inherit; }
+#form-video-caption { min-height: 1.5em; margin-bottom: 0.5rem; }
+#form-video-status:empty { display: none; }
+#form-video details { margin-top: 0.75rem; font-size: 0.9rem; }
+#form-video a { color: #b4dcbc; }
