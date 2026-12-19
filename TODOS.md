@@ -7,6 +7,7 @@ Updated: 2026-12-19 (UTC).
 - Normalize exercise names for bundled photo lookup and recover unambiguous small typos.
 - Use drawings for known variants whose equipment or movement has no matching photo pair.
 - Keep the source files and exercise names as entered. Correct the upstream photo attribution.
+- Uploaded to Even Hub beta on 2026-12-19 UTC with release approval. Readback confirmed v1.1.14 on beta and v1.1.9 on public. The 3,082,683-byte download matched the packaged SHA-256 `b37dcbbbac3a0523d85eee7fb4a4f076727d6fc3de10b7810b8f5fbc1ab2a373`.
 
 ## Tennis workout promo capture — 2026-12-19 UTC
 
