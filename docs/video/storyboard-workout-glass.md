@@ -12,10 +12,10 @@ Media lives in `.local/video-lifestyle/`.
 | Time | Picture | Narration |
 | --- | --- | --- |
 | 0–8s | The lead writes in a notebook at the rack. Cut to the Workout Glass log. | I used to take a notebook and pencil to the gym. Now I track my sets in Workout Glass. |
-| 8–28s | The second lifter copies the prompt in Workout Glass. In Gemini, show the pasted prompt at the divider and her typing the tennis request. Cut from Gemini’s workout block to pasting it into Workout Glass and tapping **Use this workout**. | I copy the app’s prompt into Gemini, then type what I want. Here, it’s a leg day for a tennis player. I copy the reply back into Workout Glass, and it’s ready to log. |
+| 8–28s | The second lifter copies the prompt in Workout Glass. In Gemini, show the pasted prompt at the divider and her typing the tennis request. Cut from Gemini’s workout block to pasting it into Workout Glass and tapping **Use this workout**. | I copy the app’s prompt into my AI chat, then type what I want. Here, it’s a leg day for a tennis player. I copy the reply back into Workout Glass, and it’s ready to log. |
 | 28–40s | Hold on **Tennis Leg Day**, scroll through the exercise photos, then open a lift and tap **Find a form video on YouTube**. Show the YouTube window, then cut back to a set being logged on the phone. | I can scroll through the exercises, check a form video on YouTube, and log a set right on my phone. |
 | 40–53s | She pockets the phone. Cut from a long press after the set to the real G2 capture over her POV. | With G2, my phone stays in my pocket. I see the set on my glasses, and one long press logs it and starts the rest timer. |
-| 53–60s | Show the Week calendar and a progress graph for a lift shown earlier. | The calendar shows when I trained. The graph shows how my lifts are progressing. |
+| 53–60s | Show the Week calendar, then hold on the all-time Goblet squat graph. Keep the date axis and the rise from 12 to 28 kg readable. | The calendar shows when I trained. The graph shows how my lifts are progressing. |
 | 60–70s | Show CSV export, full backup and restore in Settings. | Your training log is yours. Export a spreadsheet-ready CSV, or save a full backup you can restore on another phone. |
 | 70–75s | End card with the app icon, developer name and store line. | Workout Glass by Quiet Signal Apps. Available on Even Hub. |
 
@@ -34,7 +34,7 @@ clip is pending. Keep real screen text readable and cut around loading delays.
 | 34–37s | `capture/tennis/04c-youtube-popup.png` | External window | Tap the app’s smart link and cut to the YouTube search window. Show the search term. Frame out any account UI. |
 | 37–40s | `capture/tennis/04d-set-logged.png` | App | Return to the exercise and check off a set. |
 | 40–53s | `scene-04.jpg` / `scene-04.mp4`, `scene-05.jpg` / `scene-05.mp4`, `capture/05-g2-set-and-rest.mp4` | Lifestyle and real HUD | Phone into pocket, then real G2 set and rest capture over the POV. |
-| 53–60s | `capture/06-week-and-progress.mp4` | App | Week calendar and lift progress. |
+| 53–60s | `capture/06-week-and-progress.mp4`, with `capture/tennis/06a-progress-all-time.png` as the graph still | App | Cut from Week to **Progress → All lifts**, with **All** and **Heaviest set** selected. Show the Goblet squat trend across 18 demo sessions from January 2025 to December 2026. The first and latest set logs are in `06b-history-first.png` and `06b-history-latest.png` for reference. |
 | 60–70s | `capture/07-export-and-backup.mp4` | App | CSV export and backup options. |
 | 70–75s | `capture/08-end-card.png` | End card | Workout Glass by Quiet Signal Apps. Available on Even Hub. |
 
