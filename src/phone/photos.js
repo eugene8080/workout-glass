@@ -1,9 +1,12 @@
-// Default exercise photos, matched by name. Each is a pair: the start and end of the movement.
-// Photos: free-exercise-db (https://github.com/yuhonas/free-exercise-db), released into the public
-// domain under the Unlicense; resized to 480 px. Exercises with no close match keep their drawn picture. A photo you add on an exercise's page wins.
+// Default exercise photo pairs from the app's bundled gallery.
+// Upstream: https://github.com/yuhonas/free-exercise-db. See the upstream License & Attribution notes for the images.
 
 // Nothing in the photo set shows these well enough.
-const SKIP = /single.?leg squat|pistol|spanish|wall.?sit|\btke\b|terminal knee|warm-?up|drop squat|pogo|shuffle|balance|clamshell|step-?over|copenhagen/i;
+const SKIP = /single.?leg squat|pistol|spanish|wall.?sit|\btke\b|terminal knee|warm.?up|drop squat|pogo|shuffle|balance|clamshell|step.?over|copenhagen/i;
+
+// These variants require a different pose or piece of equipment than the bundled photos show.
+const UNSUPPORTED = /\b(?:(?:trap|hex)\s*bar|sumo deadlift|front squat|hack squat|belt squat|cossack|(?:lateral|side|curtsy|reverse) lunges?)\b/;
+const UNSUPPORTED_PRESS = /\b(?:(?:decline|smith machine|cable).*bench press|incline barbell (?:bench|press)|barbell incline (?:bench|press))\b/;
 
 // First match wins, so the more specific patterns come first.
 const RULES = [
@@ -55,15 +58,63 @@ const RULES = [
   [/knee.to.wall|ankle mobility|calf stretch/i, "calf-stretch-hands-against-wall"],
   [/bike|cycl/i, "bicycling-stationary"],
   [/walk.?run|jog|\brun\b|running|incline walk/i, "jogging-treadmill"],
-  [/goblet/i, "goblet-squat"],
-  [/back squat|barbell squat|front squat|high.?bar|low.?bar/i, "barbell-squat"],
+  [/\bgoblet squats?\b/i, "goblet-squat"],
+  [/back squat|barbell squat|high.?bar|low.?bar/i, "barbell-squat"],
   [/squat/i, "bodyweight-squat"],
 ];
 
+// Typo recovery only compares complete, known names and accepts one missing/extra letter
+// or one swapped pair of neighboring letters. Equipment and other words must still match.
+const SPELLING_TARGETS = [
+  "leg press", "leg curl", "hamstring curl", "leg extension", "calf raise", "split squat",
+  "bulgarian split squat", "romanian deadlift", "deadlift", "hip thrust", "glute bridge",
+  "couch stretch", "box jump", "dumbbell step up",
+  "back squat", "goblet squat", "bench press", "overhead press", "dumbbell row",
+  "lat pulldown", "face pull", "side plank", "plank",
+];
+
+function normalizedName(name) {
+  return name.normalize("NFKC").toLowerCase()
+    .replace(/[\p{Dash_Punctuation}_]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\bdead lift(s?)\b/g, "deadlift$1")
+    .replace(/\b(?:r d l|o h p)\b/g, (abbr) => abbr.replaceAll(" ", ""));
+}
+
+function oneLetterTypo(name, target) {
+  const terms = name.split(" ");
+  const expected = target.split(" ");
+  if (terms.length !== expected.length) return false;
+  const changed = terms.map((term, index) => term === expected[index] ? -1 : index).filter(index => index >= 0);
+  if (changed.length !== 1) return false;
+  let a = terms[changed[0]];
+  let b = expected[changed[0]];
+  if (a.length > b.length) [a, b] = [b, a];
+  if (!/^[a-z]+$/.test(a) || !/^[a-z]+$/.test(b) || a.length < 3 || b.length - a.length > 1) return false;
+  let first = 0;
+  while (first < a.length && a[first] === b[first]) first++;
+  if (a.length !== b.length) return a.slice(first) === b.slice(first + 1);
+  return a[first] === b[first + 1] && a[first + 1] === b[first] && a.slice(first + 2) === b.slice(first + 2);
+}
+
+function eligibleName(name) {
+  return name && !SKIP.test(name) && !UNSUPPORTED.test(name)
+    && !UNSUPPORTED_PRESS.test(name)
+    && !(/\b(?:dumbbells?|db)\b/.test(name) && /\bbench press\b/.test(name) && !/\bincline\b/.test(name));
+}
+
 /** The default photo pair for an exercise name, or null to keep the drawing. */
 export function defaultPhoto(name) {
-  if (!name || SKIP.test(name)) return null;
-  const hit = RULES.find(([re]) => re.test(name));
+  if (typeof name !== "string") return null;
+  // A coaching cue may still be in the name of a pasted exercise. Match the exercise portion.
+  const label = normalizedName(name.split(",")[0]);
+  if (!eligibleName(label)) return null;
+  let hit = RULES.find(([pattern]) => pattern.test(label));
+  if (!hit) {
+    const candidates = SPELLING_TARGETS.filter(target => oneLetterTypo(label, target));
+    if (candidates.length === 1) hit = RULES.find(([pattern]) => pattern.test(candidates[0]));
+  }
   if (!hit) return null;
   return { start: `img/exercises/${hit[1]}-0.jpg`, end: `img/exercises/${hit[1]}-1.jpg` };
 }

@@ -68,3 +68,23 @@ test('weight-room rows are not drawn as a bike; the rowing machine still is', ()
   for (const name of ['Bent-over row', 'Dumbbell row', 'Seated cable row']) assert.notEqual(poseFor(name), 'bike', name);
   assert.equal(poseFor('Rowing machine'), 'bike');
 });
+
+test('photo lookup tolerates spelling and separators without guessing different equipment', () => {
+  for (const [label, standard] of [
+    ['BENCH–PRESS', 'Bench press'],
+    ['Bench pres', 'Bench press'],
+    ['Legg press', 'Leg press'],
+    ['Goblet sqaut', 'Goblet squat'],
+    ['Romanian dead-lift', 'Romanian deadlift'],
+    ['R D L', 'Romanian deadlift'],
+    ['Rear-foot-elevated split squat', 'Bulgarian split squat'],
+    ['Bench press, slow on the way down', 'Bench press'],
+  ]) {
+    const photo = defaultPhoto(label);
+    assert.ok(photo, label);
+    assert.deepEqual(photo, defaultPhoto(standard), label);
+  }
+  for (const label of ['Trap-bar deadlift', 'DB Bench Press', 'Cable bench press', 'Incline barbell bench press', 'Front squat', 'Lateral lunge']) {
+    assert.equal(defaultPhoto(label), null, label);
+  }
+});

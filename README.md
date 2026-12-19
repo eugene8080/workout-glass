@@ -91,6 +91,6 @@ backup validation, `src/glass/` the glasses display, gestures and tick loop, `sr
 
 ## Licence and credits
 
-MIT licence: see `LICENSE`. Exercise photos from free-exercise-db (Unlicense). Fonts Work Sans, Barlow
+MIT licence: see `LICENSE`. Exercise photos from free-exercise-db (see the photo attribution notice). Fonts Work Sans, Barlow
 Condensed, Outfit and Nunito Sans (SIL Open Font License). The native page pattern is adapted from Orca Glass
 by 2ero20ne (MIT). Full notices in `THIRD-PARTY-NOTICES.md`.

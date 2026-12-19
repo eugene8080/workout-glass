@@ -2,6 +2,12 @@
 
 Updated: 2026-12-19 (UTC).
 
+## Exercise photo matching — 2026-12-19 UTC
+
+- Normalize exercise names for bundled photo lookup and recover unambiguous small typos.
+- Use drawings for known variants whose equipment or movement has no matching photo pair.
+- Keep the source files and exercise names as entered. Correct the upstream photo attribution.
+
 ## Tennis workout promo capture — 2026-12-19 UTC
 
 - Script the prompt-copy, tennis request, paste, photo scroll and YouTube-link sequence.
