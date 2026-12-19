@@ -8,6 +8,7 @@ Updated: 2026-12-19 (UTC).
 - Read older saved workouts with a pasted title in the exercise list without rendering that title as an exercise.
 - Focus the exercise box on Add workout and make manual renaming optional.
 - In Even, show a copyable YouTube link with Back to workout so the exercise page stays open.
+- Even Hub beta readback on 2026-12-19 UTC verified v1.1.15 on beta and v1.1.9 on public. The 3,083,467-byte download matched local SHA-256 `cd262e363fab93a67e0574fe11a59e346814158c10f7856ed448f991f965c389`.
 
 ## Exercise photo matching — 2026-12-19 UTC
 
