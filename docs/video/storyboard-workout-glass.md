@@ -4,7 +4,7 @@ Updated: 2026-12-19 (UTC).
 
 The opening follows a lifter logging a set in a gym notebook. A second lifter uses Workout Glass to
 create a hockey strength session with an AI chat and then logs a set on G2. Use public app footage
-with synthetic workout data. Record the editable prompt in v1.1.11.
+with synthetic workout data. Record the editable prompt in v1.1.12.
 
 ## Script
 

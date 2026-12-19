@@ -444,6 +444,23 @@ function writeDraft(sessionId, value) {
   deviceSet("planDrafts", Object.keys(drafts).length ? drafts : null);
 }
 
+function workoutFormatHelp({ forDate = false } = {}) {
+  return `<details class="workout-format">
+    <summary>Workout format</summary>
+    <p>Write one exercise per line. Use a colon before the sets or the duration.${forDate
+      ? ' To name this day’s workout, start with <code>WORKOUT - Your workout name</code>.'
+      : ''}</p>
+    <pre>${forDate ? "WORKOUT - Lower body\n" : ""}Goblet squat: 3x10 @ 16kg r90
+Couch stretch: 2x45s each</pre>
+    <ul>
+      <li><code>3x10</code> means three sets of ten. <code>@ 16kg</code> sets a starting weight.</li>
+      <li><code>r90</code> sets 90 seconds of rest. <code>r0</code> skips rest.</li>
+      <li><code>2x45s each</code> means two 45-second holds per side. Use <code>L 4x8, R 2x8</code> for different targets.</li>
+      <li>Add a coaching cue after a comma in the exercise name, as in <code>Goblet squat, pause at the bottom: 3x10</code>.</li>
+    </ul>
+  </details>`;
+}
+
 function planCard(day, scheduled, boxText) {
   const status = day.custom ? "Changed for this day" : day.exercises.length ? "Scheduled" : "Rest day";
   const dayName = (id) => ALL_DAYS.find((d) => d.id === id)?.name;
@@ -462,6 +479,7 @@ function planCard(day, scheduled, boxText) {
     <select id="plan-pick"><option value="">Choose a workout…</option>${options}</select>
     <label class="plan-field" for="plan-text">${day.custom ? "Edit this day's workout" : "Paste a workout for this day"}</label>
     <textarea id="plan-text" rows="${boxText ? Math.min(14, boxText.split("\n").length + 1) : 2}" spellcheck="false" placeholder="Paste a workout for this day, one exercise per line, e.g.&#10;Goblet squat: 3x10 @ 16kg&#10;Plank: 3x30s">${h(boxText)}</textarea>
+    ${workoutFormatHelp({ forDate: true })}
     <div id="plan-preview" class="plan-preview" hidden></div>
     <div class="row" id="plan-actions" hidden>
       <button class="btn" data-action="plan-apply">${day.custom ? "Update workout" : "Use this workout"}</button>
@@ -1090,18 +1108,7 @@ function viewWorkouts() {
     <div class="workout-list">${sections.map(card).join("")}</div>
     <button class="btn btn-ghost add-workout" data-action="wc-add">+ Add workout</button>
 
-    <details class="help">
-      <summary>How to write a workout</summary>
-      <pre>${h(WORKOUT_EXAMPLE)}</pre>
-      <ul>
-        <li>When pasting a workout for a date, start with <code>WORKOUT - Your workout name</code>. The app uses that name for the day's workout.</li>
-        <li>One exercise per line. <code>3x10</code> = 3 sets of 10. <code>L 4x8, R 2x8</code> = different set counts per leg.</li>
-        <li><code>each</code> = that many sets on each side. <code>45s</code> or <code>2 min</code> = a timed hold with a timer.</li>
-        <li><code>@ 40kg</code> sets a starting weight. After your first session the app uses what you actually did.</li>
-        <li><code>r60</code> after the sets = 60 seconds' rest between sets (also <code>r2m</code>, <code>rest 90s</code>). It replaces the rest timer from Settings for that exercise, and gives timed sets like planks a rest too. <code>r0</code> = no rest.</li>
-        <li>Text after a comma, like <code>3s lowering</code>, becomes a coaching note.</li>
-      </ul>
-    </details>
+    ${workoutFormatHelp()}
 
     <details class="help">
       <summary>Edit everything as one text</summary>
