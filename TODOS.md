@@ -6,6 +6,7 @@ Updated: 2026-12-19 (UTC).
 
 - Use the same short format reference beside Add workout and the date’s paste field.
 - Show the title rule only on the date page, where it applies.
+- Give a tennis leg-day request as an example above the AI prompt.
 
 ## v1.1.11 · Edit and reset the AI workout prompt
 
