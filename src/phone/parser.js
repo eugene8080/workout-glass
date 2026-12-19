@@ -187,6 +187,21 @@ function parseExercise(rawLine) {
 const WORKOUT_HEADER = /^(?:workout|session|routine)\b\s*[-–—:.]?\s*(.*)$/i;
 const REF = /^(.*?)\s+(?:as|like|same as)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
 
+function unwrapWorkoutFence(text) {
+  const fenced = text.trim().match(/^```(?:text|plaintext)?[^\S\r\n]*\r?\n([\s\S]*?)\r?\n```$/i);
+  return fenced && !/(?:^|\n)\s*```/.test(fenced[1]) ? fenced[1] : text;
+}
+
+const REPLY_TITLE = /^(?:(?:knee|elbow|shoulder)\s+)?workout\s*[-–—:]\s+(\S.*)$/i;
+
+/** Read a single named AI reply without changing its exercise lines. */
+export function namedWorkoutReply(text, { legacyBullet = false } = {}) {
+  const [first, ...rest] = unwrapWorkoutFence(text).trim().split(/\r?\n/);
+  const title = (legacyBullet ? first.replace(BULLET, "") : first).trim().match(REPLY_TITLE);
+  if (!title || !rest.some(line => line.trim()) || rest.some(line => REPLY_TITLE.test(line.trim()) || /^\s*```/.test(line))) return null;
+  return { name: capitalise(title[1].trim()), lines: rest.map(line => line.trimEnd()) };
+}
+
 /**
  * Splits program text into its notes and one section per workout, keeping each section's raw
  * lines so the Workouts page can edit one box at a time and join them back together.
@@ -212,6 +227,12 @@ export function splitSections(text) {
   for (const sec of sections) {
     while (sec.lines.length && !sec.lines[0].trim()) sec.lines.shift();
     while (sec.lines.length && !sec.lines[sec.lines.length - 1].trim()) sec.lines.pop();
+    // Older editors saved a pasted workout heading as a bullet under the real workout.
+    const pasted = namedWorkoutReply(sec.lines.join("\n"), { legacyBullet: true });
+    if (pasted) {
+      sec.lines = pasted.lines;
+      if (!sec.name || sec.name === "New workout") sec.name = pasted.name;
+    }
   }
   return { notes, sections };
 }
@@ -319,13 +340,10 @@ export function parseProgram(text) {
  */
 export function parseWorkout(text, program) {
   const warnings = [];
-  // Copying an entire chat reply can include the fence around its plain-text workout.
-  const fenced = text.trim().match(/^```(?:text|plaintext)?[^\S\r\n]*\r?\n([\s\S]*?)\r?\n```$/i);
-  if (fenced && !/(?:^|\n)\s*```/.test(fenced[1])) text = fenced[1];
-  const { notes, sections } = splitSections(text);
-  let name = sections[0]?.name || "";
-  let lines = sections.length ? sections.flatMap((s) => s.lines) : notes;
-  if (sections.length && notes.length) lines = [...notes, ...lines];
+  const reply = namedWorkoutReply(text, { legacyBullet: true });
+  const { notes, sections } = splitSections(unwrapWorkoutFence(text));
+  let name = reply?.name || sections[0]?.name || "";
+  let lines = reply?.lines ?? (sections.length ? [...notes, ...sections.flatMap((s) => s.lines)] : notes);
   if (!name && lines.length) {
     // A first line becomes the workout's name only when it reads like one ("Leg day",
     // "Upper body session", "Warm-up:"), so "Deadlift three times 10" stays an exercise.
