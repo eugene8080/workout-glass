@@ -1,6 +1,12 @@
 # TODOS
 
-Updated: 2026-12-18 (UTC).
+Updated: 2026-12-19 (UTC).
+
+## v1.1.11 · Edit and reset the AI workout prompt
+
+- Put the title syntax first and show it in the sample. Explain where to paste the chat reply.
+- Keep prompt edits while the app is open. Copy uses the edited text and Reset restores the template.
+- Remove the weekday-reference shortcut from help. Existing workout text can still use it.
 
 ## v1.1.10 · Copy a Workout Glass prompt into an AI chat
 

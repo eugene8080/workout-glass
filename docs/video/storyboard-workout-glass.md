@@ -1,10 +1,10 @@
 # Workout Glass promo
 
-Updated: 2026-12-18 (UTC).
+Updated: 2026-12-19 (UTC).
 
 The opening follows a lifter logging a set in a gym notebook. A second lifter uses Workout Glass to
 create a hockey strength session with an AI chat and then logs a set on G2. Use public app footage
-with synthetic workout data. The Copy AI prompt button requires v1.1.10.
+with synthetic workout data. Record the editable prompt in v1.1.11.
 
 ## Script
 
@@ -21,8 +21,8 @@ with synthetic workout data. The Copy AI prompt button requires v1.1.10.
 ## Scene 03 screen recording
 
 Use the real Gemini website in a clean chat. Keep the app's prompt and Gemini's reply legible through
-separate close-ups. Paste the template, type the last line on camera and press Send. Show the response
-as it arrives, then cut to copying it and pasting it into the day's plan. Press **Use this workout** to
+separate close-ups. Paste the template, type the workout request below the equals-sign line on camera, then press Send. Show the response
+as it arrives, then cut to copying it and pasting it into **Paste a workout for this day** on the date opened from Week. Press **Use this workout** to
 show the finished session. Capture the prompt and returned workout directly from the apps.
 
 The request appended to the template is:
