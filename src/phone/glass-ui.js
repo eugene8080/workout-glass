@@ -3,6 +3,7 @@
 //
 // Port note: the original's Settings section created read-only tokens for the separate glasses app.
 // Workout Glass draws on the glasses itself, so that section now explains the glasses controls instead.
+import { todayISO } from './util.js';
 
 export function glassControls(publisher, stopAll, afterStart = () => {}) {
   // Own one node, callback and clock for this app runtime; routes only move the node.
@@ -12,7 +13,9 @@ export function glassControls(publisher, stopAll, afterStart = () => {}) {
     <span class="small" id="gym-time"></span></div><p class="small muted" id="glass-status" role="status"></p>`;
   const paint = () => {
     if (!host.isConnected) return;
-    const gym = publisher.snapshot.gym;
+    host.hidden = host.parentElement.dataset.workoutDate !== todayISO();
+    if (host.hidden) return;
+    const gym = publisher.gymToday;
     host.querySelector('#gym-start').disabled = !!(gym && gym.finishedAt === null);
     host.querySelector('#gym-finish').disabled = !gym || gym.finishedAt !== null;
     host.querySelector('#gym-time').textContent = gym ? `${gym.finishedAt === null ? 'Gym' : 'Finished'} ${Math.floor(Math.max(0, (gym.finishedAt ?? Date.now()) - gym.startedAt) / 60000)} min` : '';
@@ -23,7 +26,7 @@ export function glassControls(publisher, stopAll, afterStart = () => {}) {
   host.querySelector('#gym-finish').onclick = () => { stopAll(); publisher.finish(); };
   setInterval(paint, 1000);
   return target => {
-    if (target) { target.append(host); paint(); }
+    if (target?.dataset.workoutDate === todayISO()) { target.append(host); paint(); }
     else host.remove();
   };
 }

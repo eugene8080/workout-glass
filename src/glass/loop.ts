@@ -85,6 +85,7 @@ export interface LoopOptions {
   flush?: () => Promise<unknown>;
   /** Runs on every tick, before drawing (the phone page's own once-a-second work). */
   onTick?: (now: number) => void;
+  suspendDraw?: () => boolean;
   log?: (kind: string, detail?: string) => void;
   clock?: Clock;
 }
@@ -97,6 +98,7 @@ export class GlassLoop {
   private tickHandle: unknown = null;
   private soonHandle: unknown = null;
   private running = false;
+  drawing: Promise<boolean> | null = null;
   private unsubscribe: (() => void) | null = null;
   /** Monotonic time until which the hint flashes. */
   private flashUntil = -Infinity;
@@ -203,7 +205,7 @@ export class GlassLoop {
    */
   private draw(): void {
     const writer = this.options.writer;
-    if (!writer || !this.running) return;
+    if (!writer || !this.running || this.options.suspendDraw?.()) return;
     const mono = this.clock.monotonic();
     const wait = writer.waitMs(mono);
     if (wait > 0 || writer.busy) { this.retryDraw(Math.max(wait, BUSY_RETRY_MS)); return; }
@@ -211,7 +213,9 @@ export class GlassLoop {
     const flash = mono < this.flashUntil;
     try { content = encodeFrame({ panels: this.options.source.panels(this.clock.now(), flash), flash }); }
     catch (error) { this.options.log?.('panels-error', errorText(error)); return; }
-    void writer.tick(content, mono);
+    const drawing = writer.tick(content, mono);
+    this.drawing = drawing;
+    void drawing.finally(() => { if (this.drawing === drawing) this.drawing = null; });
   }
 
   private tick(): void {

@@ -28,6 +28,8 @@ import { workoutPanels } from "../glass/panels.ts";
 let app = document.getElementById("app");
 const nav = document.getElementById("nav");
 let store;
+let hasFormVideo;
+let playFormVideo;
 let program;
 let glass;
 let mountGymControls;
@@ -301,11 +303,11 @@ function toggleSet(ctx, i) {
   const { session, ex, log } = ctx;
   const set = log.sets[i];
   // Manual completion/undo invalidates this side's hold callback and published future rest.
-  stopTimer(set.side || 'both');
+  if (session.date === todayISO()) stopTimer(set.side || 'both');
   set.done = !set.done;
   if (set.done && !ex.seconds && !ex.checklist && set.reps == null) set.reps = targetReps(ex);
   persist(session, ex, log);
-  if (set.done) {
+  if (set.done && session.date === todayISO()) {
     buzz(30);
     // Port note: the first ticked set starts the gym clock if it is not running, so the glasses show the
     // rest timers without a separate Start gym press.
@@ -521,7 +523,7 @@ function viewDay(dayId, dateParam) {
   }).join("");
   app.innerHTML = `
     <a class="back" href="#/?week=${date}">${icon("arrow-left")}Week</a>
-    <header class="page-head workout-page-head">
+    <header class="page-head workout-page-head" data-workout-date="${h(date)}">
       <div class="workout-heading"><h1>${h(day.name)}</h1>
       <p class="muted">${h(day.focus)}</p>
       <label class="date-pick">Logging for <input type="date" value="${date}" data-action="date"></label></div>
@@ -617,9 +619,12 @@ function videoBlock(ex) {
   const url = id ? `https://www.youtube.com/watch?v=${id}`
     : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ex.name} exercise form`)}`;
 
-  return new URLSearchParams(location.search).get("browser") === "1"
+  const bundled = hasFormVideo?.(ex.name)
+    ? `<button type="button" class="btn btn-video" data-action="form-video">▶ Play exercise video</button>` : "";
+  const link = new URLSearchParams(location.search).get("browser") === "1"
     ? `<a class="btn btn-video" href="${h(url)}" target="_blank" rel="noopener noreferrer">▶ ${label}</a>`
     : `<button type="button" class="btn btn-video" data-action="video-link" data-url="${h(url)}">▶ ${label}</button>`;
+  return bundled + link;
 }
 
 function showVideoLink(url) {
@@ -733,7 +738,7 @@ function viewExercise(dayId, index, dateParam) {
   // network requests; the YouTube link stays.
   app.innerHTML = `
     <a class="back" href="#/day/${dayId}${q}">${icon("arrow-left")}${h(day.name)}</a>
-    <header class="page-head workout-page-head">
+    <header class="page-head workout-page-head" data-workout-date="${h(date)}">
       <div class="workout-heading"><p class="eyebrow">Exercise ${index + 1} of ${day.exercises.length}</p>
       <h1>${h(ex.name)}</h1>
       <p class="rx">${h(describe(ex))}</p></div>
@@ -875,6 +880,7 @@ function viewExercise(dayId, index, dateParam) {
         renderSets();
         break;
       }
+      case "form-video": playFormVideo?.(ex.name); break;
       case "video-link": showVideoLink(btn.dataset.url); break;
       case "toggle": {
         // Port note: after a tick the glasses move on to the next set to do (the original showed the
@@ -1658,13 +1664,14 @@ function applySavedPrefs(saved) {
 // and the phone page is redrawn after each one, so the two stay in step both ways.
 
 let glassPickIndex = 0;
+let glassPickerDate = "";
 const glassListeners = new Set();
 const notifyGlasses = () => { for (const fn of glassListeners) fn(); };
 
 /** The session, workout and exercise the glasses are on. index is -1 on a day with no exercises. */
 function glassTarget() {
   const sel = glass.snapshot.selection;
-  if (sel) {
+  if (sel && splitSessionId(sel.sessionId)[0] === todayISO()) {
     const [date, dayId] = splitSessionId(sel.sessionId);
     const day = planFor(dayId, date);
     const index = day ? day.exercises.findIndex(ex => ex.id === sel.exerciseId) : -1;
@@ -1690,7 +1697,7 @@ const onSameExercise = (sessionId, exerciseId) => {
 /** Publish one set as the glasses' selection: the given set, else the first not done, else the last. */
 function publishSelection(ctx, setIndex = -1) {
   const { session, ex, log, day, index } = ctx;
-  if (!log.sets.length) return;
+  if (session.date !== todayISO() || !log.sets.length) return;
   let i = setIndex >= 0 && setIndex < log.sets.length ? setIndex : log.sets.findIndex(s => !s.done);
   if (i < 0) i = log.sets.length - 1;
   const set = log.sets[i];
@@ -1741,6 +1748,7 @@ function glassProgramChanged(reset = false) {
 
 /** A timer's live view by key, for the press rules below. */
 function liveTimer(key, now) {
+  if (!glass.gymToday) return null;
   const chain = glass.snapshot.timers.find(t => t.key === key);
   return chain ? timerPhase(chain, now) : null;
 }
@@ -1750,9 +1758,10 @@ function pickChoices() {
   return program.workouts.filter(w => w.exercises.length);
 }
 
-function pickState() {
+function pickState(onSwipe = false) {
   const target = glassTarget();
   if (target.index >= 0) return null;
+  if (!onSwipe && glassPickerDate !== target.date) return null;
   const choices = pickChoices();
   if (!choices.length) return null;
   glassPickIndex = ((glassPickIndex % choices.length) + choices.length) % choices.length;
@@ -1793,7 +1802,7 @@ function glassAction(now = Date.now()) {
   const ctx = contextFor(target);
   const { log } = ctx;
   const sel = glass.snapshot.selection;
-  let i = sel && sel.exerciseId === ctx.ex.id ? setIndexFor(log, sel) : log.sets.findIndex(s => !s.done);
+  let i = sel?.sessionId === ctx.session.id && sel.exerciseId === ctx.ex.id ? setIndexFor(log, sel) : log.sets.findIndex(s => !s.done);
   if (i < 0 || log.sets[i]?.done) i = log.sets.findIndex(s => !s.done);
   if (i < 0) {
     // This exercise is complete: move on, or finish the workout.
@@ -1862,8 +1871,13 @@ function setIndexFor(log, sel) {
 
 /** Swipe on the glasses: previous (-1) or next (+1) exercise; on a rest day, the previous or next saved workout. */
 function glassSwipe(direction) {
-  const pick = pickState();
-  if (pick) { glassPickIndex += direction; notifyGlasses(); return; }
+  const pick = pickState(true);
+  if (pick) {
+    if (glassPickerDate === pick.target.date) glassPickIndex += direction;
+    else { glassPickerDate = pick.target.date; glassPickIndex = 0; }
+    notifyGlasses();
+    return;
+  }
   const target = glassTarget();
   if (target.index < 0) return;
   const index = Math.max(0, Math.min(target.day.exercises.length - 1, target.index + direction));
@@ -1882,23 +1896,27 @@ function afterSetChange(ctx) {
 
 /** The panel texts for the glasses at time now; `flash` draws the hint flashing after a single press. */
 function glassPanels(now, flash = false) {
+  const snapshot = { ...glass.snapshot, gym: glass.gymToday, timers: glass.gymToday ? glass.snapshot.timers : [] };
   const pick = pickState();
   if (pick) {
-    return workoutPanels(glass.snapshot, now, { pick: { name: pick.choice.name, exercises: pick.choice.exercises.length,
+    return workoutPanels(snapshot, now, { pick: { name: pick.choice.name, exercises: pick.choice.exercises.length,
       position: glassPickIndex + 1, total: pick.choices.length }, hint: "use", flash });
   }
   const target = glassTarget();
-  if (target.index < 0) return workoutPanels(glass.snapshot, now, { empty: true });
-  if (!glass.snapshot.selection) selectTarget(target);
+  if (target.index < 0) return ['', '', '', '', 'WORKOUT GLASS', ''];
+  if (!snapshot.selection || splitSessionId(snapshot.selection.sessionId)[0] !== target.date) {
+    selectTarget(target);
+    snapshot.selection = glass.snapshot.selection;
+  }
   const session = sessionFor(target.date, target.dayId);
   const allDone = target.day.exercises.every(ex => { const l = session.exercises[ex.id]; return l && l.sets.every(s => s.done); });
-  return workoutPanels(glass.snapshot, now, { allDone, hint: glassAction(now)?.kind ?? null, flash });
+  return workoutPanels(snapshot, now, { allDone, hint: glassAction(now)?.kind ?? null, flash });
 }
 
-/** On start: a selection from an earlier day is dropped unless that gym session is still running. */
+/** Select only today's exercise when restoring a workout. */
 function restoreGlassSelection() {
   const sel = glass.snapshot.selection;
-  const stale = sel && splitSessionId(sel.sessionId)[0] !== todayISO() && !glass.gymActive;
+  const stale = sel && splitSessionId(sel.sessionId)[0] !== todayISO();
   if (!sel || stale) selectTarget(defaultTarget(todayISO(), todayDayId()));
   else {
     const target = glassTarget();
@@ -1908,10 +1926,13 @@ function restoreGlassSelection() {
 
 /**
  * Start the phone app. Returns the glasses interface for main.ts.
- * @param {{ store: import("../storage/store.ts").DeviceStore, glassStorage: { load(): unknown, save(s: object): void }, version: string }} options
+ * @param {{ store: import("../storage/store.ts").DeviceStore, glassStorage: { load(): unknown, save(s: object): void }, version: string,
+ * hasFormVideo(name: string): boolean, playFormVideo(name: string): void }} options
  */
-export async function startApp({ store: deviceStore, glassStorage, version }) {
+export async function startApp({ store: deviceStore, glassStorage, version, hasFormVideo: matchesVideo, playFormVideo: openVideo }) {
   store = deviceStore;
+  hasFormVideo = matchesVideo;
+  playFormVideo = openVideo;
   appVersion = version;
   watchAppearance();
   applySavedPrefs(store.data.prefs);

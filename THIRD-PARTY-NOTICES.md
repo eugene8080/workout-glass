@@ -1,5 +1,20 @@
 # Third-party notices
 
+## Exercise footage
+
+[Kettlebell Goblet Squat](https://commons.wikimedia.org/wiki/File:Kettlebell_Goblet_Squat.webm) by
+Cavemantraining is distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The packaged clip is trimmed and cropped with added spoken cues and captions.
+
+The [back squat](https://commons.wikimedia.org/wiki/File:Squat_-_exercise_demonstration_video.webm),
+[bench press](https://commons.wikimedia.org/wiki/File:Bench_press_-_exercise_demonstration_video.webm),
+[deadlift](https://commons.wikimedia.org/wiki/File:Deadlift_-_exercise_demonstration_video.webm),
+[shoulder press](https://commons.wikimedia.org/wiki/File:Shoulder_press_-_exercise_demonstration_video.webm)
+and [bent-over row](https://commons.wikimedia.org/wiki/File:Bent-over_row_-_exercise_demonstration_video.webm)
+are by FitnessScape under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+The clips are resized and re-encoded with added spoken cues and captions.
+The Workout Glass code license does not apply to the footage.
+
 Generated: 2026-12-10
 
 ## Workout Glass's own sources

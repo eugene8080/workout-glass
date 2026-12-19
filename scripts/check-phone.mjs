@@ -13,7 +13,7 @@ import { demoData, portStorage } from './demo-data.mjs';
 
 const PORT = 5191;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
-const shots = fileURLToPath(new URL('../store/phone/', import.meta.url));
+const shots = fileURLToPath(new URL(process.env.WG_PHONE_SHOTS_URL || '../store/phone/', import.meta.url));
 const local = fileURLToPath(new URL('../.local/', import.meta.url));
 await mkdir(shots, { recursive: true });
 await mkdir(local, { recursive: true });
@@ -106,6 +106,7 @@ async function tour(scheme) {
 
 async function interactions(page) {
   const state = () => page.evaluate(() => window.__wg.state());
+  await page.clock.setFixedTime(new Date(`${NEXT_THU}T12:00:00`));
   // Exercise page: tick a set; the rest timer starts on the phone and on the glasses, which move to the next set.
   await page.evaluate(h => { location.hash = h; }, `#/day/thu/0?date=${NEXT_THU}`);
   await page.locator('[data-action="toggle"][data-i="0"]').click();
@@ -161,13 +162,15 @@ async function interactions(page) {
   await page.locator('[data-timer="both"] .timer-stop').click().catch(() => {});
   // 1.1.8: the rest written in the workout ("Plank: 3x45s r30") starts after a timed set too (the developer's
   // plank test: "no rest timer between sets was started").
+  await page.clock.setFixedTime(new Date(`${NEXT_SAT}T12:00:00`));
   await page.evaluate(h => { location.hash = h; }, `#/day/sat/3?date=${NEXT_SAT}`);
   await page.locator('[data-action="toggle"][data-i="0"]').click();
   await page.locator('[data-timer="both"] .timer-time').waitFor();
   const plank = await state();
   assert.equal(plank.snapshot.selection.exerciseId, 'plank');
   const plankRest = plank.snapshot.timers.find(t => t.restUntil)?.restUntil ?? 0;
-  assert.ok(plankRest - Date.now() > 20_000 && plankRest - Date.now() <= 30_000, `a 30 s rest after the plank set (${plankRest - Date.now()} ms)`);
+  const remaining = plankRest - await page.evaluate(() => Date.now());
+  assert.ok(remaining > 20_000 && remaining <= 30_000, `a 30 s rest after the plank set (${remaining} ms)`);
   await page.locator('[data-timer="both"] .timer-stop').click().catch(() => {});
   result.checks.push('a rest written in the workout (r30) starts after a timed plank set');
   // Settings: copy backup; a refused restore changes nothing; a valid restore replaces the data.

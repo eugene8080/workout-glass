@@ -22,7 +22,7 @@ import { HINT_BRIGHTNESS, HINT_LINE, HINT_PANEL, TIMER_PANEL, TOP_RIGHT_PANEL } 
 import { hintLine } from '../src/glass/panels.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const shotsDir = fileURLToPath(new URL('../store/screenshots/', import.meta.url));
+const shotsDir = fileURLToPath(new URL(process.env.WG_SIM_SHOTS_URL || '../store/screenshots/', import.meta.url));
 for (const file of await readdir(shotsDir).catch(() => [])) if (file.endsWith('.png')) await rm(`${shotsDir}${file}`);
 await build({ root, logLevel: 'warn' });
 
@@ -115,7 +115,9 @@ try {
     return buffer;
   };
 
-  // 1. Rest day: the glasses offer the saved workouts; swipe through them, long-press to use one today.
+  // 1. Rest day: the display starts clear. Swipe to browse workouts, then long-press to use one today.
+  await until('title-only idle display', async () => (await s()).panels.join('|') === '||||WORKOUT GLASS|');
+  await input('down');
   await until('rest-day picker', panelsMatch(TOP_RIGHT_PANEL, /^WORKOUT GLASS\nRest day/));
   assert.match((await s()).panels[1], /^Quick full body/);
   await hintIs('[hold] use workout');
@@ -130,6 +132,34 @@ try {
   await hintIs('[hold] done');
   await shot('set');
   result.checks.push('rest day: hint "[hold] use workout"; a single press only flashes it; swipe picks a saved workout; a long press uses it today');
+
+  const date = await page.evaluate(() => window.__wg.state().target.date);
+  const dayId = await page.evaluate(() => window.__wg.state().target.dayId);
+  await page.evaluate(hash => { location.hash = hash; }, `#/day/${dayId}/0?date=${date}`);
+  const videoStart = await page.evaluate(() => window.__calls.length);
+  await page.getByRole('button', { name: 'Play exercise video' }).click();
+  const player = page.getByRole('dialog', { name: 'Barbell back squat' });
+  await player.getByRole('button', { name: 'Unmute' }).waitFor();
+  await until('bundled video on the G2', () => page.evaluate(n =>
+    window.__calls.slice(n).filter(call => call.method === 'updateImageRawData').length > 3, videoStart));
+  await writeFile(`${shotsDir}exercise-video.png`, (await framebuffer()).buffer);
+  const holdsBeforeVideo = (await s()).holds;
+  await longPress();
+  assert.equal((await s()).holds, holdsBeforeVideo, 'video gestures cannot log a set');
+  await player.getByRole('button', { name: 'Unmute' }).click();
+  assert.equal(await player.locator('video').evaluate(video => video.muted), false);
+  await player.getByRole('button', { name: 'Back to workout' }).click();
+  await until('workout display restored', () => page.evaluate(n => window.__calls.slice(n).some(call =>
+    call.method === 'rebuildPageContainer' && JSON.stringify(call.data).includes('wg-corner')), videoStart));
+  await page.getByRole('button', { name: 'Play exercise video' }).click();
+  await player.getByRole('button', { name: 'Unmute' }).waitFor();
+  assert.equal(await player.locator('video').evaluate(video => video.muted), true);
+  await until('reopened video is playing', () => player.locator('video').evaluate(video => video.currentTime > 0.25));
+  const reopen = await page.evaluate(() => window.__calls.length);
+  await player.getByRole('button', { name: 'Back to workout' }).click();
+  await until('workout display restored again', () => page.evaluate(n => window.__calls.slice(n).some(call =>
+    call.method === 'rebuildPageContainer' && JSON.stringify(call.data).includes('wg-corner')), reopen));
+  result.checks.push('bundled exercise video draws on the G2, opens muted, blocks set logging, and restores the workout display');
 
   // 2. Long press: set done, rest timer in the corner, redrawn every second; a long press during the rest skips it.
   // The set list runs down the left column: '-' done, '/' current, 'o' to come; the gym clock is under the timer.
@@ -208,7 +238,7 @@ try {
   // 6. Double press on the root page: the host's exit dialog.
   result.exitCall = await sim.doublePressExits();
   result.checks.push('double press calls shutDownPageContainer(1)');
-  await sim.finalChecks();
+  await sim.finalChecks(4); // Two video mounts and two returns to workout panels.
   result.checks.push('6 text containers (the hint is the sixth), 1 capturing input; text-only updates; no page errors; no external requests');
   result.result = 'PASS';
   console.log(`Simulator check PASS: ${result.screenshots.length} screenshots in store/screenshots/; SDK calls ${JSON.stringify(result.calls)}`);

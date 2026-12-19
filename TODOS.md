@@ -2,6 +2,12 @@
 
 Updated: 2026-12-19 (UTC).
 
+## Offline exercise video and current-day gym display — 2026-12-19 UTC
+
+- Matching exercise cards have six bundled demonstrations. Each opens muted with a phone Unmute control, and the G2 shows monochrome playback with captions.
+- Older workouts remain available on the phone. Only today's workout can drive the G2 and its gym clock.
+- When there is no workout today, the G2 shows Workout Glass until the wearer swipes to browse saved routines or loads one on the phone.
+
 ## Saved workout paste and video return — 2026-12-19 UTC
 
 - Paste a full AI reply in the saved workout editor. Use its first line as the name and preserve the exercise lines.
