@@ -460,7 +460,7 @@ function planCard(day, scheduled, boxText) {
     </div>
     <label class="plan-field" for="plan-pick">Use a saved workout</label>
     <select id="plan-pick"><option value="">Choose a workout…</option>${options}</select>
-    <label class="plan-field" for="plan-text">${day.custom ? "Edit this day's workout" : "Or paste a plan"}</label>
+    <label class="plan-field" for="plan-text">${day.custom ? "Edit this day's workout" : "Paste a workout for this day"}</label>
     <textarea id="plan-text" rows="${boxText ? Math.min(14, boxText.split("\n").length + 1) : 2}" spellcheck="false" placeholder="Paste a workout for this day, one exercise per line, e.g.&#10;Goblet squat: 3x10 @ 16kg&#10;Plank: 3x30s">${h(boxText)}</textarea>
     <div id="plan-preview" class="plan-preview" hidden></div>
     <div class="row" id="plan-actions" hidden>
@@ -986,7 +986,7 @@ function workoutSummary(w) {
 // It is keyed by the hash the page was drawn for and by card index: a redraw re-parses the program text, so the
 // section objects are new each time. viewWorkouts' beforeRoute fills it from the cards on screen just before
 // each redraw.
-let workoutsOpen = null; // { hash: string, open: Set<number> } | null
+let workoutsOpen = null; // { hash: string, open: Set<number>, aiPromptOpen: boolean } | null
 
 // The read-only line under a workout's name in its collapsed header, e.g. "Not scheduled".
 // Port note: the original line started with the workout's section; there is one program now.
@@ -997,30 +997,37 @@ function workoutMeta(sec) {
 
 // Port note: the original Workouts page also had a section selector on each workout and a section of
 // training phases; those are personal, non-gym features and are left out.
-const WORKOUT_EXAMPLE = `Single-leg leg press, 3s lowering: L 4x6-8, R 2x6-8 r90
+const WORKOUT_EXAMPLE = `WORKOUT - Lower body
+Single-leg leg press, 3s lowering: L 4x6-8, R 2x6-8 r90
 Hamstring curl: 3x10 @ 40kg r2m
 Couch stretch: 2x45s each r60
 Foam roll quads: 2 min r0`;
 
-const AI_WORKOUT_PROMPT = `Write one workout for Workout Glass using the request at the end.
+const AI_WORKOUT_PROMPT = `I want to create a workout plan for my workout app. Here are the specs:
 
-Return only one plain-text code block. Start with WORKOUT - followed by a short title. Then write one exercise per line, with no bullets, section headings, or commentary.
+- On the first line, start with WORKOUT - followed by a short name for the workout.
+- Write one exercise per line. Put a colon after the exercise name, then the sets, reps, or duration.
+- Use 3x10 for three sets of ten reps, or 3x6-8 for a rep range.
+- Use L 4x6-8, R 2x6-8 for different left and right set counts. Use 2x8 each for two sets per side.
+- Use 2 min for one timed exercise or 2x45s for two timed sets.
+- Add a starting weight such as @ 40kg or @ 90lb only if I provide one.
+- Put rest at the end. r60 means 60 seconds, r2m means two minutes, and r0 means no rest.
+- Add coaching cues after a comma in the exercise name, before the colon. For cardio intervals, put the interval pattern there and use the total duration after the colon.
+- Return the workout in one plain-text code block. Leave out bullets, section headings, and commentary.
 
-Example format:
-WORKOUT - Lower body
+A sample workout looks like this:
+
+\`\`\`text
 ${WORKOUT_EXAMPLE}
+\`\`\`
 
-Format rules:
-- 3x10 means three sets of ten reps. Use a range like 3x6-8 if appropriate.
-- Use L and R for different set counts per side, or each for the same count on both sides.
-- Use a duration like 2 min for one timed exercise or 2x45s for two timed sets.
-- Use @ 40kg or @ 90lb for an optional starting weight. Include a weight only if my request gives you one.
-- Put rest at the end of the line. r60 means 60 seconds, r2m means two minutes, and r0 means no rest.
-- Put a short coaching cue after a comma in the exercise name, before the colon.
-- If a cardio block has intervals, put the interval instructions in the coaching cue and the total duration after the colon.
+Here's the workout I want you to create for me below:
+===================================================
 
-Here is the workout I want:
 `;
+
+// Keep prompt edits while the app is open, including redraws of the Workouts page.
+let aiPromptDraft = AI_WORKOUT_PROMPT;
 
 function viewWorkouts() {
   setTitle("Workouts");
@@ -1032,7 +1039,7 @@ function viewWorkouts() {
   // redraw (rerender() calls route() without changing the hash), so keep what was open.
   const hash = currentHash();
   const entering = workoutsOpen?.hash !== hash;
-  if (entering) workoutsOpen = { hash, open: new Set() };
+  if (entering) workoutsOpen = { hash, open: new Set(), aiPromptOpen: false };
   const open = workoutsOpen.open;
 
   const dayOptions = (selected) => `<option value="">Not scheduled</option>` +
@@ -1069,11 +1076,16 @@ function viewWorkouts() {
       <h1>Workouts</h1>
       <p class="muted">Your saved workouts. Schedule each one on a weekday, or keep it unscheduled and use it on any day from that day's page. Changes save as you type.</p>
     </header>
-    <details class="help">
+    <details class="help" id="ai-workout-help"${workoutsOpen.aiPromptOpen ? " open" : ""}>
       <summary>Create a workout with AI</summary>
-      <p class="small">Copy the prompt into an AI chat and add your workout request at the end. Open a day, paste the reply into the plan box, and tap Use this workout.</p>
-      <div class="row"><button class="btn btn-small" data-action="copy-ai-prompt">Copy AI prompt</button></div>
-      <textarea id="ai-workout-prompt" rows="9" readonly spellcheck="false" aria-label="AI workout prompt">${h(AI_WORKOUT_PROMPT)}</textarea>
+      <p class="small">Paste this prompt into your AI chat and add your workout requirements below the <code>=====</code> line. You can edit the prompt here before copying it.</p>
+      <p class="small">To use the reply, open a date in Week, paste it into <strong>Paste a workout for this day</strong>, and tap <strong>Use this workout</strong>.</p>
+      <label class="plan-field" for="ai-workout-prompt">Editable AI prompt</label>
+      <textarea id="ai-workout-prompt" rows="9" spellcheck="false">${h(aiPromptDraft)}</textarea>
+      <div class="row">
+        <button class="btn btn-small" data-action="copy-ai-prompt">Copy AI prompt</button>
+        <button class="btn btn-ghost btn-small" data-action="reset-ai-prompt">Reset prompt</button>
+      </div>
     </details>
     <div class="workout-list">${sections.map(card).join("")}</div>
     <button class="btn btn-ghost add-workout" data-action="wc-add">+ Add workout</button>
@@ -1082,17 +1094,13 @@ function viewWorkouts() {
       <summary>How to write a workout</summary>
       <pre>${h(WORKOUT_EXAMPLE)}</pre>
       <ul>
+        <li>When pasting a workout for a date, start with <code>WORKOUT - Your workout name</code>. The app uses that name for the day's workout.</li>
         <li>One exercise per line. <code>3x10</code> = 3 sets of 10. <code>L 4x8, R 2x8</code> = different set counts per leg.</li>
         <li><code>each</code> = that many sets on each side. <code>45s</code> or <code>2 min</code> = a timed hold with a timer.</li>
         <li><code>@ 40kg</code> sets a starting weight. After your first session the app uses what you actually did.</li>
         <li><code>r60</code> after the sets = 60 seconds' rest between sets (also <code>r2m</code>, <code>rest 90s</code>). It replaces the rest timer from Settings for that exercise, and gives timed sets like planks a rest too. <code>r0</code> = no rest.</li>
         <li>Text after a comma, like <code>3s lowering</code>, becomes a coaching note.</li>
-        <li>When pasting a plan into a day's page, start with <code>WORKOUT - Your title</code> to name it.</li>
       </ul>
-      <details>
-        <summary>Reuse exercises from another day</summary>
-        <p class="small">Write <code>Plank as Monday</code> on its own line to copy exercises with “plank” in their name from your scheduled Monday workout.</p>
-      </details>
     </details>
 
     <details class="help">
@@ -1106,6 +1114,8 @@ function viewWorkouts() {
     </details>`;
 
   const bulk = app.querySelector("#program-text");
+  const promptHelp = app.querySelector("#ai-workout-help");
+  const promptArea = app.querySelector("#ai-workout-prompt");
   // Keep a card's read-only header in step with its fields. It writes the existing nodes instead of
   // redrawing the list, so the field you are typing in keeps its focus and caret.
   const paintHead = (i) => {
@@ -1144,7 +1154,11 @@ function viewWorkouts() {
   beforeRoute = () => {
     if (saveTimer) commit();
     if (currentHash() !== hash) workoutsOpen = null;
-    else workoutsOpen.open = nextOpen ?? readOpen();
+    else {
+      workoutsOpen.open = nextOpen ?? readOpen();
+      workoutsOpen.aiPromptOpen = promptHelp.open;
+    }
+    aiPromptDraft = promptArea.value;
   };
   const queueSave = () => {
     clearTimeout(saveTimer);
@@ -1193,11 +1207,14 @@ function viewWorkouts() {
     const i = Number(btn.dataset.i);
     const sec = sections[i];
     switch (btn.dataset.action) {
-      case "copy-ai-prompt": {
-        const area = app.querySelector("#ai-workout-prompt");
-        toast(await copyText(area.value, area) ? "AI prompt copied" : "Prompt selected. Copy it from your keyboard or menu.");
+      case "copy-ai-prompt":
+        toast(await copyText(promptArea.value, promptArea) ? "AI prompt copied" : "Prompt selected. Copy it from your keyboard or menu.");
         break;
-      }
+      case "reset-ai-prompt":
+        promptArea.value = AI_WORKOUT_PROMPT;
+        promptArea.scrollTop = 0;
+        toast("Default prompt restored");
+        break;
       case "wc-add": {
         sections.push({ dayId: null, name: "New workout", lines: [] });
         nextOpen = readOpen().add(sections.length - 1); // drawn open, so its name field can take focus
