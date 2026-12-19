@@ -2,6 +2,13 @@
 
 Updated: 2026-12-19 (UTC).
 
+## Tennis workout promo capture — 2026-12-19 UTC
+
+- Script the prompt-copy, tennis request, paste, photo scroll and YouTube-link sequence.
+- Use a verified gallery-matched demo reply for the app screens. Capture the genuine Gemini reply
+  separately and replay its text through the same capture before locking the edit.
+  See `docs/video/storyboard-workout-glass.md`.
+
 ## Compact workout format help — 2026-12-19 UTC
 
 - Use the same short format reference beside Add workout and the date’s paste field.

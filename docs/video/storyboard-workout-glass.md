@@ -2,50 +2,78 @@
 
 Updated: 2026-12-19 (UTC).
 
-The opening follows a lifter logging a set in a gym notebook. A second lifter uses Workout Glass to
-create a hockey strength session with an AI chat and then logs a set on G2. Use public app footage
-with synthetic workout data. Record the editable prompt in v1.1.13.
+For lifters who track their sessions and anyone who wants to turn an AI chat into a workout they can
+run on the phone or on G2. Target a 75-second main cut for the Even Hub listing and YouTube.
+Capture public v1.1.13, built from release code at commit `0f98c52`, with synthetic workout data.
+Media lives in `.local/video-lifestyle/`.
 
 ## Script
 
 | Time | Picture | Narration |
 | --- | --- | --- |
-| 0–7s | `scene-01.jpg` or its animation. The lead writes in a notebook at the rack. Cut to the phone workout log. | I used to take a notebook and pencil to the gym. Now I track my sets in Workout Glass. |
-| 7–25s | `scene-03.jpg` introduces the second lifter. Screen recording shows her copying the template, pasting into Gemini, typing the hockey request, and pasting the reply back into Workout Glass. Compress the response wait. | To build a workout, I copy the app’s prompt into an AI chat and describe what I want. Here’s a leg day for hockey, with short cardio at the end. Paste the reply into Workout Glass and the session is ready. |
-| 25–34s | Show a form link and the last-session sets on the phone. She taps to log a set. | I can look up an exercise, see last session’s weights and reps, and log the set right on my phone. |
-| 34–48s | `scene-04.jpg` or its animation shows her pocketing the phone. Cut from the long press after the set to the real G2 capture over the `scene-05.jpg` POV. | With G2, the phone can stay in my pocket. I see the next set on my glasses, and one long press logs it and starts the rest timer. |
-| 48–55s | Real week calendar and progress chart for the lift shown. | The calendar shows how often I trained. The graph shows how each lift is progressing. |
-| 55–65s | Real Settings backup screen. Show the CSV, backup and restore controls. | Your training log is yours. Export it as a spreadsheet-ready CSV, or save a full backup you can restore on another phone. |
-| 65–70s | Workout Glass icon, Quiet Signal Apps and Available on Even Hub. | Workout Glass by Quiet Signal Apps. Available on Even Hub. |
+| 0–8s | The lead writes in a notebook at the rack. Cut to the Workout Glass log. | I used to take a notebook and pencil to the gym. Now I track my sets in Workout Glass. |
+| 8–28s | The second lifter copies the prompt in Workout Glass. In Gemini, show the pasted prompt at the divider and her typing the tennis request. Cut from Gemini’s workout block to pasting it into Workout Glass and tapping **Use this workout**. | I copy the app’s prompt into Gemini, then type what I want. Here, it’s a leg day for a tennis player. I copy the reply back into Workout Glass, and it’s ready to log. |
+| 28–40s | Hold on **Tennis Leg Day**, scroll through the exercise photos, then open a lift and tap **Find a form video on YouTube**. Show the YouTube window, then cut back to a set being logged on the phone. | I can scroll through the exercises, check a form video on YouTube, and log a set right on my phone. |
+| 40–53s | She pockets the phone. Cut from a long press after the set to the real G2 capture over her POV. | With G2, my phone stays in my pocket. I see the set on my glasses, and one long press logs it and starts the rest timer. |
+| 53–60s | Show the Week calendar and a progress graph for a lift shown earlier. | The calendar shows when I trained. The graph shows how my lifts are progressing. |
+| 60–70s | Show CSV export, full backup and restore in Settings. | Your training log is yours. Export a spreadsheet-ready CSV, or save a full backup you can restore on another phone. |
+| 70–75s | End card with the app icon, developer name and store line. | Workout Glass by Quiet Signal Apps. Available on Even Hub. |
 
-## Scene 03 screen recording
+## Shots and screen assets
 
-Use the real Gemini website in a clean chat. Keep the app's prompt and Gemini's reply legible through
-separate close-ups. Paste the template, type the workout request below the equals-sign line on camera, then press Send. Show the response
-as it arrives, then cut to copying it and pasting it into **Paste a workout for this day** on the date opened from Week. Press **Use this workout** to
-show the finished session. Capture the prompt and returned workout directly from the apps.
+Paths below are relative to `.local/video-lifestyle/`. Use the approved lifestyle still when its
+clip is pending. Keep real screen text readable and cut around loading delays.
 
-The request appended to the template is:
+| Time | Asset | Kind | What to capture |
+| --- | --- | --- | --- |
+| 0–8s | `scene-01.jpg` / `scene-01.mp4`, `capture/01-workout-log.mp4` | Lifestyle and app | Notebook at the rack, then the real phone log. |
+| 8–12s | `scene-03.jpg` / `scene-03.mp4`, `capture/tennis/03a-copy-prompt.png` and `03b-prompt-copied.png` | Lifestyle and app | Open **Create a workout with AI** and tap **Copy AI prompt**. Cut on the copy confirmation. |
+| 12–20s | `capture/tennis/03c-gemini-request-and-reply.mp4` | Real Gemini recording | In a clean chat, paste, type below the divider, send and copy the result from the code block. Hide the account area. |
+| 20–28s | `capture/tennis/03d-paste-workout.png` and `03e-workout-applied.png` | App | Paste into **Paste a workout for this day** and tap **Use this workout**. Show the workout title before scrolling. |
+| 28–34s | `capture/tennis/04a-workout-gallery.png` and `04b-lift-and-youtube-link.png` | App | Scroll the thumbnail cards and open the first photographed lift. Let the start and end positions show. |
+| 34–37s | `capture/tennis/04c-youtube-popup.png` | External window | Tap the app’s smart link and cut to the YouTube search window. Show the search term. Frame out any account UI. |
+| 37–40s | `capture/tennis/04d-set-logged.png` | App | Return to the exercise and check off a set. |
+| 40–53s | `scene-04.jpg` / `scene-04.mp4`, `scene-05.jpg` / `scene-05.mp4`, `capture/05-g2-set-and-rest.mp4` | Lifestyle and real HUD | Phone into pocket, then real G2 set and rest capture over the POV. |
+| 53–60s | `capture/06-week-and-progress.mp4` | App | Week calendar and lift progress. |
+| 60–70s | `capture/07-export-and-backup.mp4` | App | CSV export and backup options. |
+| 70–75s | `capture/08-end-card.png` | End card | Workout Glass by Quiet Signal Apps. Available on Even Hub. |
+
+The live app sequence is in `capture/tennis/phone-tennis-workflow.webm`. Its `timeline.json`
+marks the cut points. `capture/tennis/phone-tennis-preview.mp4` is a trimmed preview of the app
+and YouTube screens, with the Gemini cut still open. The stills are 390 CSS pixels wide at 3×
+device scale. All six demo thumbnails loaded and the link opened YouTube results for
+“Goblet squat exercise form.” Keep the AI-scene disclosure on the first and last shots.
+Exercise photo credits are in `THIRD-PARTY-NOTICES.md`.
+
+## Gemini and gallery handoff
+
+One browser text generation for this sequence. On camera, append this line to the prompt exactly:
 
 ```text
-Leg workout for building strength with short cardio at the end for a hockey player
+Leg day workout for tennis player
 ```
 
-The supplied Gemini screenshot shows this example response. For the new recording, the app's template
-asks Gemini for a `WORKOUT -` title, one exercise per line, and concrete weights only when supplied in
-the request. Show the response actually produced for the recording.
+For the promo, add the following on the next line of the same message. The app’s bundled photo
+matcher already recognizes these names. Giving Gemini the names directly keeps the shot reproducible
+and avoids asking it to browse GitHub.
 
 ```text
-Hockey Lower-Body Strength & Conditioning
-Foam roll quads and hip flexors: 2 min
-Cossack squats: 2x6 each r60
-Trap bar deadlift, brace hard: 4x5 @ 100kg r2m
-Bulgarian split squat, 3s lowering: L 3x6-8, R 3x6-8 r90
-Nordic hamstring curl, controlled eccentric: 3x6-8 r90
-Standing calf raise, 2s pause at bottom: 3x10-12 @ 60kg r60
-Copenhagen plank: 2x30s each r60
-Assault bike intervals, 20s sprint / 40s easy: 8 min r0
+Use these exercise names exactly as written: Goblet squat, Bulgarian split squat, Romanian deadlift, Standing dumbbell calf raise, Side plank, and Stationary bike. Finish with the bike. Put the colon directly after each exercise name.
 ```
 
-The last line shows the interval pattern as a coaching cue and runs one eight-minute timer.
-Use the approved reference stills for the lifestyle shots and the actual simulator display for G2.
+This is a capture instruction. The app’s default prompt stays general. New lifts may use a drawing
+when no gallery photo matches. Cardio may use the built-in fallback. The app’s match rules are in
+`src/phone/photos.js`. Check the photo itself as well as the name before filming a lift.
+
+`docs/video/tennis-demo-workout.txt` is the synthetic reply used to prepare the app screens. The
+Gemini recording is pending. Save the actual reply as `gemini-reply.txt` and run the capture
+with that file so the reps, rests and exercise names match across the edit:
+
+```powershell
+npm run build
+node scripts/capture-tennis-promo.mjs .local/video-lifestyle/capture/tennis/gemini-reply.txt
+```
+
+The capture checks that strength exercise names resolve to bundled files and that the app actually
+loads the thumbnails. The form link opens YouTube search in a new window. If the signed-out results
+screen is unavailable in the browser, record that window on the phone from the same app link.
