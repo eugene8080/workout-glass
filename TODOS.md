@@ -2,6 +2,11 @@
 
 Updated: 2026-12-19 (UTC).
 
+## Compact workout format help — 2026-12-19 UTC
+
+- Use the same short format reference beside Add workout and the date’s paste field.
+- Show the title rule only on the date page, where it applies.
+
 ## v1.1.11 · Edit and reset the AI workout prompt
 
 - Put the title syntax first and show it in the sample. Explain where to paste the chat reply.
