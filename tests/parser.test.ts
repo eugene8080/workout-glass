@@ -2,7 +2,7 @@
 // tests that used its own programs now use the public starter program.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseProgram, parseWorkout, plannedSets, describe, targetReps, splitSections, joinSections, parseRest } from '../src/phone/parser.js';
+import { parseProgram, parseWorkout, namedWorkoutReply, plannedSets, describe, targetReps, splitSections, joinSections, parseRest } from '../src/phone/parser.js';
 import { DEFAULT_PROGRAM_TEXT } from '../src/phone/default-program.js';
 import { canonicalName } from '../src/phone/exercise-aliases.js';
 
@@ -118,4 +118,20 @@ test('sections round-trip through the Workouts page editor', () => {
   // A line that reads like a header is kept as an exercise.
   const text = joinSections([], [{ dayId: 'mon', name: 'Legs', lines: ['Sunday walk: 20 min'] }]);
   assert.equal(parseProgram(text).days[0].exercises[0].name, 'Sunday walk');
+});
+
+test('a pasted workout title names the workout and does not count as an exercise', () => {
+  const title = 'WORKOUT - Shoulder Rehab';
+  const lines = ['Band external rotation: 2x12', 'Wall slide: 2x10'];
+  for (const text of [[title, ...lines], ['```text', title, ...lines, '```']]) {
+    const paste = text.join('\r\n');
+    assert.deepEqual(namedWorkoutReply(paste), { name: 'Shoulder Rehab', lines });
+    assert.equal(parseWorkout(paste).exercises.length, 2);
+  }
+  const old = ['WORKOUT - New workout', '```text', '- ' + title, ...lines, '```'].join('\n');
+  const [section] = splitSections(old).sections;
+  assert.equal(section.name, 'Shoulder Rehab');
+  assert.deepEqual(section.lines, lines);
+  assert.equal(parseProgram(old).workouts[0].exercises.length, 2);
+  assert.equal(namedWorkoutReply([title, ...lines, 'WORKOUT - Second', ...lines].join('\n')), null);
 });

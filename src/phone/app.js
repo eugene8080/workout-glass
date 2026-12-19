@@ -7,7 +7,7 @@
 // display is drawn in this page instead of by a separate app reading a server; and the glasses gestures
 // act through the same functions as the phone's buttons.
 import { weekCalendar } from "./week-calendar.js";
-import { parseProgram, parseWorkout, splitSections, joinSections, sectionHeader, plannedSets, describe, targetReps, DAYS, ALL_DAYS } from "./parser.js";
+import { parseProgram, parseWorkout, namedWorkoutReply, splitSections, joinSections, sectionHeader, plannedSets, describe, targetReps, DAYS, ALL_DAYS } from "./parser.js";
 import { GlassPublisher } from "./glass-publisher.js";
 import { glassControls, glassSettings } from "./glass-ui.js";
 import { timerPhase, MAX_SETS } from "./glass-contract.js";
@@ -610,17 +610,38 @@ function youtubeId(url) {
   return m?.[1] ?? null;
 }
 
-// Port note: the original showed the video's thumbnail from YouTube's image server. Workout Glass makes
-// no network requests, so the link is shown without it. The link itself opens outside the app.
+// The installed Even WebView may navigate away without a way back. Browser preview can open a normal tab.
 function videoBlock(ex) {
-  const media = store.data.media[ex.id];
-  const id = youtubeId(media?.video);
-  if (id) {
-    return `<a class="video-card" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">
-      <span>▶ Watch the form video on YouTube</span></a>`;
-  }
-  const q = encodeURIComponent(`${ex.name} exercise form`);
-  return `<a class="btn btn-video" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener noreferrer">▶ Find a form video on YouTube</a>`;
+  const id = youtubeId(store.data.media[ex.id]?.video);
+  const label = id ? "Watch the form video on YouTube" : "Find a form video on YouTube";
+  const url = id ? `https://www.youtube.com/watch?v=${id}`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ex.name} exercise form`)}`;
+
+  return new URLSearchParams(location.search).get("browser") === "1"
+    ? `<a class="btn btn-video" href="${h(url)}" target="_blank" rel="noopener noreferrer">▶ ${label}</a>`
+    : `<button type="button" class="btn btn-video" data-action="video-link" data-url="${h(url)}">▶ ${label}</button>`;
+}
+
+function showVideoLink(url) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "modal-card video-link-dialog";
+  dialog.setAttribute("aria-labelledby", "video-link-title");
+  dialog.innerHTML = `<h2 id="video-link-title">YouTube form video</h2>
+    <p>Copy the link and open it in your browser. Your workout stays open here.</p>
+    <textarea rows="2" readonly aria-label="YouTube link">${h(url)}</textarea>
+    <p class="small" role="status"></p>
+    <form method="dialog" class="row">
+      <button class="btn" type="button" data-command="copy">Copy link</button>
+      <button class="btn btn-ghost" autofocus>Back to workout</button>
+    </form>`;
+  const field = dialog.querySelector("textarea");
+  dialog.querySelector('[data-command="copy"]').addEventListener("click", async () => {
+    const copied = await copyText(field.value, field);
+    dialog.querySelector('[role="status"]').textContent = copied ? "Link copied" : "Link selected. Copy it from the menu.";
+  });
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 function howToHtml(ex) {
@@ -854,6 +875,7 @@ function viewExercise(dayId, index, dateParam) {
         renderSets();
         break;
       }
+      case "video-link": showVideoLink(btn.dataset.url); break;
       case "toggle": {
         // Port note: after a tick the glasses move on to the next set to do (the original showed the
         // ticked set as done until the next action).
@@ -1076,12 +1098,13 @@ function viewWorkouts() {
       </summary>
       <div class="wc-body">
         <div class="wc-head">
-          <input class="wc-name" id="wc-name-${i}" data-i="${i}" value="${h(sec.name)}" placeholder="Workout name" aria-label="Workout name">
+          <input hidden class="wc-name" id="wc-name-${i}" data-i="${i}" value="${h(sec.name)}" placeholder="Workout name" aria-label="Workout name">
           <select class="wc-day" id="wc-day-${i}" data-i="${i}" aria-label="When it's scheduled">${dayOptions(sec.dayId)}</select>
         </div>
-        <textarea class="wc-text" id="wc-text-${i}" data-i="${i}" rows="${Math.min(14, Math.max(3, sec.lines.length + 1))}" spellcheck="false" placeholder="One exercise per line, e.g.&#10;Goblet squat: 3x10 @ 16kg&#10;Plank: 3x30s" aria-label="Exercises">${h(sec.lines.join("\n"))}</textarea>
+        <textarea class="wc-text" id="wc-text-${i}" data-i="${i}" rows="${Math.min(14, Math.max(3, sec.lines.length + 1))}" spellcheck="false" placeholder="Paste the full workout here, or write one exercise per line.&#10;Goblet squat: 3x10 @ 16kg" aria-label="Exercises">${h(sec.lines.join("\n"))}</textarea>
         <p class="wc-summary small" id="wc-sum-${i}">${workoutSummary(program.workouts[i])}</p>
         <div class="row wc-actions">
+          <button class="btn btn-ghost btn-small" data-action="wc-rename" data-i="${i}" aria-controls="wc-name-${i}" aria-expanded="false">Rename</button>
           <button class="btn btn-ghost btn-small" data-action="wc-today" data-i="${i}">Use today</button>
           <button class="btn btn-ghost btn-small" data-action="wc-copy" data-i="${i}">Copy</button>
           <button class="btn btn-ghost btn-small wc-delete" data-action="wc-delete" data-i="${i}">Delete</button>
@@ -1097,7 +1120,7 @@ function viewWorkouts() {
     <details class="help" id="ai-workout-help"${workoutsOpen.aiPromptOpen ? " open" : ""}>
       <summary>Create a workout with AI</summary>
       <p class="small">Paste this prompt into your AI chat and add your workout requirements below the <code>=====</code> line. You can edit the prompt here before copying it. For example, try adding “Write me a leg day workout for a tennis player.”</p>
-      <p class="small">To use the reply, open a date in Week, paste it into <strong>Paste a workout for this day</strong>, and tap <strong>Use this workout</strong>.</p>
+      <p class="small">To use the reply, open a date in Week, paste it into <strong>Paste a workout for this day</strong>, and tap <strong>Use this workout</strong>. To save it for later, tap <strong>Add workout</strong> and paste the full reply into the exercise box.</p>
       <label class="plan-field" for="ai-workout-prompt">Editable AI prompt</label>
       <textarea id="ai-workout-prompt" rows="9" spellcheck="false">${h(aiPromptDraft)}</textarea>
       <div class="row">
@@ -1191,7 +1214,16 @@ function viewWorkouts() {
       sections[i].name = t.value.replace(/\s+/g, " ").trim();
       paintHead(i); // the title follows each keystroke; the save itself stays debounced
     }
-    else if (t.classList.contains("wc-text")) sections[i].lines = t.value.split("\n").map((l) => l.replace(/\s+$/, ""));
+    else if (t.classList.contains("wc-text")) {
+      const pasted = e.inputType === "insertFromPaste" ? namedWorkoutReply(t.value) : null;
+      if (pasted) {
+        sections[i].name = pasted.name;
+        t.value = pasted.lines.join("\n");
+        app.querySelector(`#wc-name-${i}`).value = pasted.name;
+        paintHead(i);
+      }
+      sections[i].lines = t.value.split("\n").map(line => line.trimEnd());
+    }
     else return;
     queueSave();
   });
@@ -1224,11 +1256,19 @@ function viewWorkouts() {
         break;
       case "wc-add": {
         sections.push({ dayId: null, name: "New workout", lines: [] });
-        nextOpen = readOpen().add(sections.length - 1); // drawn open, so its name field can take focus
+        nextOpen = readOpen().add(sections.length - 1);
         rerender();
-        const name = app.querySelector(`#wc-name-${sections.length - 1}`);
-        name?.focus();
-        name?.select();
+        app.querySelector(`#wc-text-${sections.length - 1}`)?.focus();
+        break;
+      }
+      case "wc-rename": {
+        const name = app.querySelector(`#wc-name-${i}`);
+        name.hidden = !name.hidden;
+        btn.setAttribute("aria-expanded", String(!name.hidden));
+        if (!name.hidden) {
+          name.focus();
+          name.select();
+        }
         break;
       }
       case "wc-delete": {

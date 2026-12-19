@@ -2,6 +2,13 @@
 
 Updated: 2026-12-19 (UTC).
 
+## Saved workout paste and video return — 2026-12-19 UTC
+
+- Paste a full AI reply in the saved workout editor. Use its first line as the name and preserve the exercise lines.
+- Read older saved workouts with a pasted title in the exercise list without rendering that title as an exercise.
+- Focus the exercise box on Add workout and make manual renaming optional.
+- In Even, show a copyable YouTube link with Back to workout so the exercise page stays open.
+
 ## Exercise photo matching — 2026-12-19 UTC
 
 - Normalize exercise names for bundled photo lookup and recover unambiguous small typos.
