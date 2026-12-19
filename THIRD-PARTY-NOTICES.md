@@ -37,10 +37,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Exercise photos: free-exercise-db (Unlicense)
+## Exercise photos: free-exercise-db
 
-The photos in `public/img/exercises/` come from free-exercise-db (https://github.com/yuhonas/free-exercise-db),
-released into the public domain under the Unlicense, resized to 480 px.
+The photos in `public/img/exercises/` come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db)
+and were resized to 480 px. Upstream releases the exercise data under the Unlicense and
+[treats the rights to the photos separately](https://github.com/yuhonas/free-exercise-db#license--attribution).
 
 ## Fonts (SIL Open Font License 1.1)
 
